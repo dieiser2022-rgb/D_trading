@@ -134,9 +134,9 @@ function cloudPanel(){
  ${c.last_error?`<p class="cloud-error">${esc(c.last_error)}</p>`:''}
  ${conflicts?`<div class="cloud-conflicts"><h3>Revisar conflitos antes de continuar</h3><p class="muted">O mesmo registro mudou nos dois computadores. Escolha conscientemente qual versão deseja manter.</p><div id="cloudConflictItems">${btn('Carregar conflitos','cloudConflicts')}</div></div>`:''}`:
  `<div class="form-grid" style="margin-top:15px">
- <div class="field field-full"><label>URL do projeto Supabase</label><input id="cloudUrl" autocomplete="off" placeholder="https://seu-projeto.supabase.co" value="${esc(c.url||'')}"></div>
- <div class="field field-full"><label>Chave publishable pública (NUNCA a chave secret/service_role)</label><input id="cloudKey" autocomplete="off" spellcheck="false" placeholder="sb_publishable_..."></div>
- <div class="field"><label>E-mail</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="seu@email.com" value="${esc(c.email||'')}"></div>
+ <div class="field field-full"><label>URL do projeto Supabase</label><input id="cloudUrl" autocomplete="off" placeholder="https://seu-projeto.supabase.co" value="${esc(c.url||savedCloudPublic().url||'')}"></div>
+ <div class="field field-full"><label>Chave publishable pública (NUNCA a chave secret/service_role)</label><input id="cloudKey" autocomplete="off" spellcheck="false" placeholder="sb_publishable_..." value="${esc(savedCloudPublic().key||'')}"></div>
+ <div class="field"><label>E-mail</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="seu@email.com" value="${esc(c.email||savedCloudPublic().email||'')}"></div>
  <div class="field"><label>Senha da conta</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Sua senha"></div>
  </div><div class="actions" style="margin-top:15px">${btn('Conectar e sincronizar','cloudLogin','primary')}${btn('Criar conta com este e-mail','cloudSignup')}</div>
  <p class="helper">Primeiro crie um projeto Supabase e execute o arquivo SETUP_SUPABASE.sql no SQL Editor. A senha não é salva; no Windows a sessão é protegida com DPAPI.</p>
@@ -185,10 +185,18 @@ function initStudyCanvas(img){const cv=$('#studyCanvas');if(!cv)return;cv.width=
 async function saveStudy(){const t=S.trades.find(x=>x.id===study.tradeId);if(!t)return;const img=$('#studyOriginal'),canvas=$('#studyCanvas');const merged=document.createElement('canvas');merged.width=canvas.width;merged.height=canvas.height;const ctx=merged.getContext('2d');ctx.drawImage(img,0,0,merged.width,merged.height);ctx.drawImage(canvas,0,0);const data=merged.toDataURL('image/png');const out=await api('/api/upload',{data});const copy=structuredClone(t);delete copy.id;copy.images[study.index]=out.path;await api('/api/trades',{id:t.id,trade:copy});closeModal();await reload();render();toast('Anotações salvas no print da operação')}
 
 function render(){const el=$('#content');if(!el)return;switch(page){case 'dashboard':el.innerHTML=dashboard();break;case 'feed':el.innerHTML=feed();break;case 'operation':el.innerHTML=operation();computed();break;case 'calendar':el.innerHTML=calendar();break;case 'details':el.innerHTML=details(window.currentTradeId);break;case 'plan':el.innerHTML=plan();break;case 'books':el.innerHTML=activeBook?bookReader():books();break;case 'settings':el.innerHTML=settings();break;case 'profile':el.innerHTML=profile();break;default:el.innerHTML=dashboard()}}
+const PUBLIC_CLOUD_STORAGE='dtrading_public_cloud_connection_v1';
+function savedCloudPublic(){
+ try{const v=JSON.parse(localStorage.getItem(PUBLIC_CLOUD_STORAGE)||'null');return v&&typeof v==='object'?v:{}}catch{return {}}
+}
+function saveCloudPublic(url,key,email){
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))return;
+ try{localStorage.setItem(PUBLIC_CLOUD_STORAGE,JSON.stringify({url,key,email}))}catch{}
+}
 async function cloudLogin(){
  const data={url:$('#cloudUrl').value.trim(),key:$('#cloudKey').value.trim(),email:$('#cloudEmail').value.trim(),password:$('#cloudPassword').value};
  if(!data.email||!data.password||!data.url||!data.key)throw Error('Preencha a URL, a chave publishable, o e-mail e a senha');
- await api('/api/cloud/login',data);await reload();render();toast('Conectado! A sincronização inicial começou.');
+ await api('/api/cloud/login',data);saveCloudPublic(data.url,data.key,data.email);await reload();render();toast('Conectado! A sincronização inicial começou.');
 }
 async function cloudSignup(){
  const data={url:$('#cloudUrl').value.trim(),key:$('#cloudKey').value.trim(),email:$('#cloudEmail').value.trim(),password:$('#cloudPassword').value};
