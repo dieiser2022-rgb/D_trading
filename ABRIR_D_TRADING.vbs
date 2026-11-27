@@ -14,11 +14,12 @@ End If
 
 ' Se o aplicativo ja estiver aberto, reutilize a janela/servidor.
 found = False
-For port = 8765 To 8785
+' Consulta apenas as portas mais comuns. Se nao houver servidor, inicia imediatamente.
+For port = 8765 To 8766
   On Error Resume Next
   Err.Clear
   Set req = CreateObject("MSXML2.ServerXMLHTTP.6.0")
-  req.setTimeouts 150, 150, 150, 200
+  req.setTimeouts 80, 80, 80, 120
   req.open "GET", "http://127.0.0.1:" & port & "/api/state", False
   req.send
   If Err.Number = 0 Then
