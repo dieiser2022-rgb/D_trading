@@ -71,6 +71,12 @@ function reportView(){
   kpi('Expectativa / Trade',money(m.expectancy));
   kpi('Drawdown Máximo',money(m.dd));
   if(m.averageRR!==null)kpi('R/R Médio',m.averageRR.toFixed(2)+' R');
+  const payoff=payoffMetrics(fin);
+  if(payoff.avgWin!==null)kpi('Payoff Win',money(payoff.avgWin));
+  if(payoff.avgLoss!==null)kpi('Payoff Loss',money(-payoff.avgLoss));
+  if(payoff.ratio!==null)kpi('Payoff Win / Loss',payoff.ratio.toFixed(2)+'x');
+  if(payoff.win>0)kpi('Ganhos acumulados',money(payoff.win));
+  if(payoff.loss>0)kpi('Perdas acumuladas',money(-payoff.loss));
   if(m.wins>0)kpi('Lucro Bruto',money(m.grossWins));
   if(m.losses>0)kpi('Perdas Brutas',money(-m.grossLoss));
  }
