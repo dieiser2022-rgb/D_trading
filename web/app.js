@@ -14,10 +14,10 @@ const imgSrc = s => typeof s==='string' && s.startsWith('/uploads/')?s:'';
 const timefmt = s => {s=Math.max(0,Math.floor(s||0));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const formatWeek = (s) => ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][new Date(s+'T12:00:00').getDay()];
 const fields = {'date':'date','start':'start','end':'end','asset':'asset','market':'market','direction':'direction','strategy':'strategy','accountId':'accountId','accountType':'accountType','entry':'entry','exit':'exit','stop':'stop','target1':'target1','target2':'target2','target3':'target3','pnl':'pnl','fees':'fees','risk':'risk','rr':'rr','timeframe':'timeframe','trend':'trend','notes':'notes','analysis':'analysis','planning':'planning','psychology':'psychology','review':'review','good':'good','improve':'improve','mistakes':'mistakes','lessons':'lessons','followed':'followed','impulsive':'impulsive','revenge':'revenge','confidence':'confidence','discipline':'discipline','tag':'tag','currency':'currency'};
-const basePrefs={theme:'light',primary:'#635cf6',columns:5,preset:'Padrão',compact:false,blocks:['equity','distribution','assets','strategies','weekdays','hours','metrics','performance']};
+const basePrefs={skin:'trader-pro',theme:'dark',primary:'#dc192b',columns:5,preset:'Padrão',compact:false,blocks:['equity','distribution','assets','strategies','weekdays','hours','metrics','performance']};
 let S={trades:[],accounts:[],strategies:[],books:[],sessions:[],timer:{running:0,elapsed:0},settings:{}};
 let P={...basePrefs};
-let page='dashboard', formTab='Análise', draft={}, editingId=null, calendarAt=new Date(), selectedDay='', activeBook=null;
+let page='feed', formTab='Análise', draft={}, editingId=null, calendarAt=new Date(), selectedDay='', activeBook=null;
 let study={tradeId:null,index:0,tool:'pen',color:'#fe4d4d',width:4,undo:[]};
 let lastReportDates={start:'',end:''};
 const tabs=['Análise','Básico','Resultado','Psicologia','Planejamento','Contexto','Revisão'];
@@ -305,5 +305,5 @@ $('#timerPlay').addEventListener('click',()=>run(()=>timerAction(S.timer.running
 $('#timerReset').addEventListener('click',()=>run(async()=>{if(confirm('Zerar o cronômetro atual? O tempo já registrado continuará nas métricas.'))await timerAction('reset')}));
 $('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){toast('Tela cheia não está disponível neste navegador')}});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modalRoot').innerHTML)closeModal()});
-async function boot(){try{await reload();newTrade();nav('dashboard');setInterval(tickTimer,1000);setInterval(cloudRefresh,10000);cloudRefresh()}catch(e){$('#content').innerHTML=`<div class="card pad">${blank('Não foi possível iniciar o diário','Feche e reabra o arquivo INICIAR_DIARIO.bat. Detalhe: '+e.message)}</div>`}}
+async function boot(){try{await reload();newTrade();nav('feed');setInterval(tickTimer,1000);setInterval(cloudRefresh,10000);cloudRefresh()}catch(e){$('#content').innerHTML=`<div class="card pad">${blank('Não foi possível iniciar o diário','Feche e reabra o arquivo INICIAR_DIARIO.bat. Detalhe: '+e.message)}</div>`}}
 boot();
