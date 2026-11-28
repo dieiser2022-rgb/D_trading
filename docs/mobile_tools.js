@@ -72,6 +72,7 @@ function reportView(){
   kpi('Drawdown Máximo',money(m.dd));
   if(m.averageRR!==null)kpi('R/R Médio',m.averageRR.toFixed(2)+' R');
   const payoff=payoffMetrics(fin);
+  if(payoff.payoffAcumuladoR!==null)kpi('Payoff acumulado (R)',payoff.payoffAcumuladoR.toFixed(2)+'R');
   if(payoff.avgWin!==null)kpi('Payoff Win',money(payoff.avgWin));
   if(payoff.avgLoss!==null)kpi('Payoff Loss',money(-payoff.avgLoss));
   if(payoff.ratio!==null)kpi('Payoff Win / Loss',payoff.ratio.toFixed(2)+'x');
