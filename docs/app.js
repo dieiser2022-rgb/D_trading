@@ -55,10 +55,26 @@ const net=t=>asNum(t.pnl)-asNum(t.fees);
 function metrics(t=trades()){const wins=t.filter(x=>net(x)>0),losses=t.filter(x=>net(x)<0),grossWin=wins.reduce((s,t)=>s+net(t),0),grossLoss=-losses.reduce((s,t)=>s+net(t),0),sum=t.reduce((s,x)=>s+net(x),0);return {count:t.length,wins:wins.length,losses:losses.length,net:sum,rate:t.length?wins.length/t.length*100:0,pf:grossLoss?grossWin/grossLoss:(grossWin?Infinity:0),best:t.length?Math.max(...t.map(net)):0,worst:t.length?Math.min(...t.map(net)):0}}
 function payoffMetrics(items){
  const ordered=[...items].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.start||'').localeCompare(String(b.start||'')));
- let win=0,loss=0,nw=0,nl=0;const curve=[0];
- for(const t of ordered){const v=net(t);if(v>0.005){win+=v;nw++;}else if(v<-.005){loss-=v;nl++;}curve.push(win-loss)}
+ let win=0,loss=0,nw=0,nl=0,totalR=0,winR=0,lossR=0,validR=0;
+ const curve=[0],rCurve=[0];
+ for(const t of ordered){
+  const v=net(t);
+  if(v>0.005){win+=v;nw++}else if(v<-.005){loss-=v;nl++}
+  curve.push(win-loss);
+  const rawRisk=String(t.risk??'').trim().replace(',','.');
+  const risk=rawRisk===''?NaN:Number(rawRisk);
+  if(Number.isFinite(risk)&&risk!==0){
+   const r=v/Math.abs(risk);
+   if(Number.isFinite(r)){
+    totalR+=r;
+    if(r>0)winR+=r;else if(r<0)lossR+=Math.abs(r);
+    validR++;
+   }
+  }
+  rCurve.push(totalR);
+ }
  const avgWin=nw?win/nw:null,avgLoss=nl?loss/nl:null;
- return {win,loss,avgWin,avgLoss,ratio:avgWin!==null&&avgLoss!==null&&avgLoss>0?avgWin/avgLoss:null,curve};
+ return {win,loss,avgWin,avgLoss,ratio:avgWin!==null&&avgLoss!==null&&avgLoss>0?avgWin/avgLoss:null,curve,rCurve,payoffAcumuladoR:validR?totalR:null,winR,lossR,missingR:ordered.length-validR};
 }
 function payoffCurveChart(values){
  if(values.length<2)return '<p class="hint">Registre operações para visualizar o acumulado.</p>';
@@ -69,7 +85,7 @@ function payoffCurveChart(values){
 function payoffPanel(items){
  const p=payoffMetrics(items);
  const card=(label,value,cls='')=>`<div class="stat"><label>${label}</label><strong class="${cls}">${value}</strong></div>`;
- return `<div class="panel"><h2>Payoff acumulado • Win / Loss</h2><p class="hint">Win: média dos ganhos. Loss: média absoluta das perdas. Relação: Win ÷ Loss.</p><div class="stat-grid">${card('Payoff Win',p.avgWin===null?'—':money(p.avgWin),'green')}${card('Payoff Loss',p.avgLoss===null?'—':money(-p.avgLoss),'red')}${card('Payoff Win / Loss',p.ratio===null?'—':p.ratio.toFixed(2)+'x')}</div>${info('Ganhos acumulados',money(p.win),'green')}${info('Perdas acumuladas',money(-p.loss),'red')}${info('Saldo acumulado',money(p.win-p.loss),sign(p.win-p.loss))}<h3>Saldo de ganhos menos perdas ao longo dos trades</h3>${payoffCurveChart(p.curve)}</div>`;
+ return `<div class="panel"><h2>Payoff acumulado • R líquido</h2><p class="hint">Cada trade: resultado líquido ÷ risco informado. Ganhos em R menos perdas em R.</p><div class="stat-grid">${card('Payoff acumulado',p.payoffAcumuladoR===null?'—':p.payoffAcumuladoR.toFixed(2)+'R',sign(p.payoffAcumuladoR||0))}${card('R ganhos','+'+p.winR.toFixed(2)+'R','green')}${card('R perdidos','−'+p.lossR.toFixed(2)+'R','red')}</div>${p.missingR?'<p class="hint">'+p.missingR+' operação(ões) sem risco válido ficaram fora do cálculo em R.</p>':''}<h3>Evolução acumulada em R</h3>${payoffCurveChart(p.rCurve)}</div>`;
 }
 function statsCards(m){return `<div class="stat-grid"><div class="stat"><label>Lucro líquido</label><strong class="${sign(m.net)}">${money(m.net)}</strong><div class="foot">Resultado total</div></div><div class="stat"><label>Win Rate</label><strong>${pct(m.rate)}</strong><div class="foot">${m.wins} ganhos · ${m.losses} perdas</div></div><div class="stat"><label>Profit Factor</label><strong>${m.pf===Infinity?'∞':m.pf.toFixed(2)}</strong><div class="foot">Lucro bruto ÷ perdas</div></div><div class="stat"><label>Total de Trades</label><strong>${m.count}</strong><div class="foot">Operações registradas</div></div></div>`}
 function lineChart(t){if(!t.length)return '<div class="empty">A curva aparecerá depois do primeiro trade sincronizado.</div>';let cumulative=0;const values=[0,...[...t].reverse().map(x=>cumulative+=net(x))],lo=Math.min(...values),hi=Math.max(...values);const points=values.map((v,i)=>`${(i/(values.length-1))*320},${105-(v-lo)/Math.max(1,hi-lo)*85}`);const baseline=105-(0-lo)/Math.max(1,hi-lo)*85;return `<svg class="chart" viewBox="0 0 320 128" preserveAspectRatio="none" aria-label="Curva de capital acumulada"><defs><linearGradient id="equityFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ef2440" stop-opacity=".35"/><stop offset="1" stop-color="#ef2440" stop-opacity="0"/></linearGradient></defs><path d="M0 ${baseline} H320" fill="none" stroke="#4c353e" stroke-dasharray="4 6"/><path d="M${points.join(' L')} L320 120 L0 120 Z" fill="url(#equityFill)"/><polyline points="${points.join(' ')}" fill="none" stroke="#ef2440" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
