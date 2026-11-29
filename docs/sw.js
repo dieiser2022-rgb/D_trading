@@ -1,4 +1,4 @@
-const CACHE='dtrading-mobile-v21-capital-colors';
+const CACHE='dtrading-mobile-v22-report-glossary';
 const APP=['./','./index.html','./styles.css','./app.js','./mobile_form.js','./mobile_form.css','./mobile_tools.js','./mobile_tools.css','./mobile_calendar.js','./mobile_calendar.css','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});
