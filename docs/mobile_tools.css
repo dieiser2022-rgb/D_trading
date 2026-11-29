@@ -67,3 +67,23 @@
  .report-op-section h4,.report-operation h3{break-after:avoid!important;page-break-after:avoid!important}
  .report-operation dd{color:#111!important}
 }
+
+/* Relatorio de varias contas: graficos e prints de trades favoritos */
+.report-account-choices{display:grid;gap:2px;background:#16151c;border:1px solid #3d333a;border-radius:10px;padding:10px 12px;margin:8px 0}
+.report-account-choices input{width:17px;height:17px;accent-color:#f1304c}
+.report-bars{display:grid;gap:10px;margin:10px 0 18px}
+.report-bar-item{padding:8px 9px;border:1px solid #e2dee3;border-radius:8px;break-inside:avoid}
+.report-bar-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;color:#343039}
+.report-bar-row b{font-size:11px}
+.report-bar-track{background:#e9e8eb;height:9px;border-radius:9px;margin-top:7px;overflow:hidden}
+.report-bar-fill{height:100%;background:#159d71;border-radius:9px}
+.report-bar-fill.loss{background:#d3314d}
+.report-stop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.report-stop-grid>div{border:1px solid #ddd;border-radius:7px;padding:10px;display:flex;flex-direction:column;gap:5px}
+.report-stop-grid small{font-size:10px;color:#555}
+.report-stop-grid b{font-size:17px}
+.report-favorite{border:1px solid #dad4da;border-radius:9px;padding:12px;margin:12px 0;break-inside:avoid}
+.report-favorite h3{color:#ad1730;font-size:14px;margin:0 0 8px}
+.report-print{margin:12px 0;min-height:25px}
+.report-print img{display:block;width:100%;max-height:650px;object-fit:contain}
+@media print{.report-favorite,.report-bar-item,.report-stop-grid>div{break-inside:avoid;page-break-inside:avoid}}
