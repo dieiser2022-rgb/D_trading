@@ -16,13 +16,18 @@ function dayPayoff(tradeList){
   if(!valueKnown(t))continue;
   const raw=String(t.risk??'').trim().replace(',','.');
   const risk=raw===''?NaN:Number(raw);
-  if(!Number.isFinite(risk)||risk===0)continue;
-  const multiple=net(t)/Math.abs(risk);
+  if(!Number.isFinite(risk)||risk<=0)continue;
+  const multiple=net(t)/risk;
   if(Number.isFinite(multiple)){total+=multiple;count++;}
  }
- return {total,count,missing:tradeList.length-count};
+ return {total,count,missing:tradeList.length-count,complete:count>0&&count===tradeList.length};
 }
-function payoffLabel(p){return p.count?(p.total>=0?'+':'')+p.total.toFixed(2)+'R':'—';}
+function payoffLabel(p){
+ return p.complete?(p.total>0?'+':'')+p.total.toFixed(2)+'R':'—';
+}
+function payoffWarning(p){
+ return p.missing?'<p class="hint">Payoff incompleto: '+p.count+'/'+(p.count+p.missing)+' operações têm risco e resultado válidos. Informe os dados ausentes para calcular o total em R.</p>':'';
+}
 
 function calendarView(){
  const y=month.getFullYear(),m=month.getMonth(),all=calTrades(),allNo=calNoTrade();
@@ -48,13 +53,13 @@ function calendarView(){
   const date=dayKey(y,m,d),v=totals.get(date),hasNoTrade=noDays.has(date);
   const status=v?.withResult?(v.amount>0?'win':v.amount<0?'loss':'flat'):hasNoTrade?'rest':v?'pending':'none';
   const result=v?.withResult?`<span class="cal-amount">${esc(money(v.amount))}</span>`:'';
-  const extra=v?`<span class="cal-count">${v.count} op.</span><span class="cal-payoff ${sign(v.r)}">R: ${v.rCount?payoffLabel({total:v.r,count:v.rCount}):'—'}</span>`:hasNoTrade?'<span class="cal-count">Não operei</span>':'';
+  const extra=v?`<span class="cal-count">${v.count} op.</span><span class="cal-payoff ${v.rCount===v.count?sign(v.r):''}" title="${v.rCount===v.count?'Payoff completo':'Payoff incompleto: '+v.rCount+'/'+v.count+' trades'}">R: ${payoffLabel({total:v.r,count:v.rCount,complete:v.rCount===v.count})}${v.rCount<v.count?' ⚠':''}</span>`:hasNoTrade?'<span class="cal-count">Não operei</span>':'';
   const isToday=date===isoDate();
   grid.push(`<button type="button" class="cal-day ${status} ${selected===date?'selected':''} ${isToday?'today':''}" data-cal-action="day" data-date="${date}" aria-label="${d} de ${dateLabel(month)}${v?.withResult?' resultado '+money(v.amount):''}${v?' '+v.count+' operações':''}" aria-pressed="${selected===date}"><span class="cal-num">${d}</span>${result}${extra}</button>`);
  }
  while(grid.length%7)grid.push('<div class="cal-outside" aria-hidden="true"></div>');
  const selectedHTML=selected?daySummary(selected,all,allNo):'';
- return `<section class="mobile-calendar"><div class="cal-heading"><h1>Calendário</h1><p class="hint">Seus resultados diários, sincronizados com o computador.</p></div><div class="cal-stats"><div><small>Trades do mês</small><strong>${current.length}</strong></div><div><small>P&L do mês</small><strong class="${sign(currentNet)}">${currentWithResult.length?esc(money(currentNet)):'—'}</strong></div><div><small>Win Rate</small><strong>${currentWithResult.length?pct(rate):'—'}</strong></div><div><small>Payoff acum. (mês)</small><strong class="${monthlyPayoff.count?sign(monthlyPayoff.total):''}">${payoffLabel(monthlyPayoff)}</strong></div></div><div class="panel cal-container"><div class="cal-header"><button type="button" data-cal-action="prev" aria-label="Mês anterior">‹</button><h2>${esc(dateLabel(month))}</h2><button type="button" data-cal-action="next" aria-label="Próximo mês">›</button></div><div class="cal-grid cal-week">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<span>${d}</span>`).join('')}</div><div class="cal-grid cal-days">${grid.join('')}</div></div>${selectedHTML}</section>`;
+ return `<section class="mobile-calendar"><div class="cal-heading"><h1>Calendário</h1><p class="hint">Seus resultados diários, sincronizados com o computador.</p></div><div class="cal-stats"><div><small>Trades do mês</small><strong>${current.length}</strong></div><div><small>P&L do mês</small><strong class="${sign(currentNet)}">${currentWithResult.length?esc(money(currentNet)):'—'}</strong></div><div><small>Win Rate</small><strong>${currentWithResult.length?pct(rate):'—'}</strong></div><div><small>Payoff acum. (mês)</small><strong class="${monthlyPayoff.complete?sign(monthlyPayoff.total):''}" title="${monthlyPayoff.missing?'Payoff incompleto: '+monthlyPayoff.count+'/'+current.length+' operações válidas':'Payoff mensal completo'}">${payoffLabel(monthlyPayoff)}${monthlyPayoff.missing?' ⚠':''}</strong></div></div><div class="panel cal-container"><div class="cal-header"><button type="button" data-cal-action="prev" aria-label="Mês anterior">‹</button><h2>${esc(dateLabel(month))}</h2><button type="button" data-cal-action="next" aria-label="Próximo mês">›</button></div><div class="cal-grid cal-week">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<span>${d}</span>`).join('')}</div><div class="cal-grid cal-days">${grid.join('')}</div></div>${selectedHTML}</section>`;
 }
 function daySummary(date,all,allNo){
  const list=all.filter(t=>t.date===date).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
@@ -62,9 +67,9 @@ function daySummary(date,all,allNo){
  const recorded=list.filter(valueKnown),total=recorded.reduce((s,t)=>s+net(t),0);
  const payoff=dayPayoff(list);
  const formatted=new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
- const cards=list.map(t=>`<button type="button" class="cal-trade" data-action="detail" data-id="${esc(t.id)}"><div><strong>${esc(t.asset||'Ativo não informado')}</strong><small>${esc(t.direction||'')}${t.start?' · '+esc(t.start):''}${t.strategy?' · '+esc(t.strategy):''}</small></div><span class="${valueKnown(t)?sign(net(t)):'muted'}">${valueKnown(t)?esc(money(net(t))):'Sem resultado'}</span><span class="cal-chevron">›</span></button>`).join('');
+ const cards=list.map(t=>{const r=dayPayoff([t]);return `<button type="button" class="cal-trade" data-action="detail" data-id="${esc(t.id)}"><div><strong>${esc(t.asset||'Ativo não informado')}</strong><small>${esc(t.direction||'')}${t.start?' · '+esc(t.start):''}${t.strategy?' · '+esc(t.strategy):''}</small><small>Risco: ${r.complete?esc(money(Number(t.risk))):'não informado'} · R: ${payoffLabel(r)}</small></div><span class="${valueKnown(t)?sign(net(t)):'muted'}">${valueKnown(t)?esc(money(net(t))):'Sem resultado'}</span><span class="cal-chevron">›</span></button>`}).join('');
  const restCards=rest.map(t=>`<button type="button" class="cal-trade cal-rest" data-action="detail" data-id="${esc(t.id)}"><div><strong>Hoje não operei</strong><small>${esc(t.notes||'Registro do dia sem operações')}</small></div><span class="cal-chevron">›</span></button>`).join('');
- return `<div class="panel cal-details" id="cal-day-detail"><div class="cal-details-head"><div><h2>${esc(formatted)}</h2><p>${list.length} operação(ões)${rest.length?' · '+rest.length+' dia(s) sem operar':''}</p></div><button type="button" data-cal-action="close" aria-label="Fechar resumo do dia">✕</button></div>${recorded.length?`<div class="cal-day-total ${sign(total)}">Total do dia: ${esc(money(total))}</div>`:''}${list.length?`<div class="cal-day-total ${sign(payoff.total)}">Payoff do dia: ${payoffLabel(payoff)}</div>${payoff.missing?`<p class="hint">${payoff.missing} operação(ões) sem resultado ou risco válido não entraram no cálculo em R.</p>`:''} `:''}${cards}${restCards}${!list.length&&!rest.length?'<p class="cal-no-trades">Nenhuma operação registrada neste dia.</p>':''}</div>`;
+ return `<div class="panel cal-details" id="cal-day-detail"><div class="cal-details-head"><div><h2>${esc(formatted)}</h2><p>${list.length} operação(ões)${rest.length?' · '+rest.length+' dia(s) sem operar':''}</p></div><button type="button" data-cal-action="close" aria-label="Fechar resumo do dia">✕</button></div>${recorded.length?`<div class="cal-day-total ${sign(total)}">Total do dia: ${esc(money(total))}</div>`:''}${list.length?`<div class="cal-day-total ${payoff.complete?sign(payoff.total):''}">Payoff do dia: ${payoffLabel(payoff)}${payoff.missing?' ⚠':''}</div>${payoffWarning(payoff)} `:''}${cards}${restCards}${!list.length&&!rest.length?'<p class="cal-no-trades">Nenhuma operação registrada neste dia.</p>':''}</div>`;
 }
 render=function calendarEnabledRender(){
  if(S.view!=='calendar')return originalRender();
