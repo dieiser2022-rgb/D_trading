@@ -265,7 +265,7 @@ function reportSvgCurve(values,title,unit=''){
  const y=v=>top+(hi-v)/range*(h-top-bottom);
  const points=values.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
  const last=values[values.length-1],color=last>0?'#059669':last<0?'#dc2626':'#64748b';
- const fmt=v=>(v<0?'−':'')+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+unit;
+ const fmt=v=>(v<0?'−':'')+(unit==='$'?'$ ':'')+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+(unit==='$'?'':unit);
  const yTicks=[0,.25,.5,.75,1].map(f=>{
   const level=lo+(hi-lo)*f,yy=y(level).toFixed(1);
   return '<line x1="'+left+'" x2="'+(w-right)+'" y1="'+yy+'" y2="'+yy+'" stroke="#e3e7ee" stroke-dasharray="3 5"/><text x="'+(left-10)+'" y="'+(Number(yy)+4)+'" text-anchor="end" font-size="11" fill="#64748b">'+esc(fmt(level))+'</text>';
