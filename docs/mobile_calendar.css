@@ -2,7 +2,7 @@
 /* Calendário do iPhone — Trader Pro Vermelho */
 .mobile-calendar{padding-bottom:12px}
 .cal-heading h1{margin-bottom:5px}
-.cal-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.cal-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
 .cal-stats>div{background:linear-gradient(145deg,#1a1a21,#121318);border:1px solid #34343d;border-radius:11px;padding:11px 7px;text-align:center;min-width:0}
 .cal-stats small{display:block;font-size:10px;color:#aaa6b1;margin-bottom:8px}
 .cal-stats strong{display:block;font-size:15px;color:#fff;overflow-wrap:anywhere}
