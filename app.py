@@ -260,6 +260,51 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute('DELETE FROM strategies WHERE id=?',(iid,))
                     stamp(c,'strategy',deleted=True,sync_id=row['sync_id'])
                 return {'ok':True}
+        if path=='/api/trades/multi':
+            # Save one independent trade per chosen account, atomically.
+            # Separate rows make account statistics and cloud sync work normally.
+            main=d.get('trade',{})
+            chosen=d.get('accounts',[])
+            if not isinstance(chosen,list) or not 1<=len(chosen)<=30:
+                raise ValueError('Selecione entre 1 e 30 contas')
+            if main.get('noTrade'): raise ValueError('Registro sem trade usa o cadastro normal')
+            if not isinstance(main,dict): raise ValueError('Operação inválida')
+            seen=set()
+            prepared=[]
+            group_id=uuid.uuid4().hex
+            for entry in chosen:
+                if not isinstance(entry,dict): raise ValueError('Dados de conta inválidos')
+                try: aid=int(entry['accountId'])
+                except (KeyError,TypeError,ValueError): raise ValueError('Conta inválida')
+                if aid in seen: raise ValueError('Conta repetida na mesma operação')
+                seen.add(aid)
+                p=dict(main)
+                p['accountId']=aid
+                for field in ('risk','pnl','fees'):
+                    if field in entry and entry[field] is not None: p[field]=entry[field]
+                for field in ('risk','pnl','fees'):
+                    raw=str(p.get(field,'') or '').strip().replace(',','.')
+                    if raw and not isinstance(p.get(field),bool):
+                        try:
+                            v=float(raw)
+                            if not (float('-inf')<v<float('inf')): raise ValueError()
+                            p[field]=str(v)
+                        except (ValueError,TypeError): raise ValueError('Valor financeiro inválido em '+field)
+                    elif raw: raise ValueError('Valor financeiro inválido em '+field)
+                risk=float(p.get('risk') or 0)
+                p['rr']=str((float(p.get('pnl') or 0)-float(p.get('fees') or 0))/abs(risk)) if risk else ''
+                p['multiTradeGroup']=group_id
+                validate_trade(p)
+                prepared.append(p)
+            with db() as c:
+                existing={row['id'] for row in c.execute('SELECT id FROM accounts WHERE id IN ('+','.join('?'*len(seen))+')',tuple(seen))}
+                if existing!=seen: raise ValueError('Uma das contas selecionadas não existe')
+                ids=[]
+                for p in prepared:
+                    cr=c.execute('INSERT INTO trades(payload) VALUES (?)',(json.dumps(p,ensure_ascii=False),))
+                    stamp(c,'trade',cr.lastrowid)
+                    ids.append(cr.lastrowid)
+                return {'ids':ids,'group':group_id}
         if path=='/api/trades':
             p=d.get('trade',{}); validate_trade(p)
             with db() as c:
