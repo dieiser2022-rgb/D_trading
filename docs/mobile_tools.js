@@ -56,7 +56,7 @@ function reportView(){
    map.set(key,cur);
   };
   add(assetTotals,trade.asset);add(strategyTotals,trade.strategy);add(dayTotals,trade.date);
-  const hour=String(trade.start||'').match(/^([01]\\d|2[0-3]):[0-5]\\d/);
+  const hour=String(trade.start||'').match(/^([01]\d|2[0-3]):[0-5]\d/);
   if(hour)add(hourTotals,hour[1]+':00–'+hour[1]+':59');
  }
  const fmt=v=>esc(money(v));
