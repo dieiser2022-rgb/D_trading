@@ -15,3 +15,10 @@
 .cloud-conflict{border-top:1px solid var(--line);padding:12px 0}
 .cloud-conflict .actions{margin-top:8px}
 .cloud-panel input{max-width:100%}
+
+/* Selecao compacta de contas e modulos no relatorio */
+.report-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;max-height:180px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:10px}
+.report-section-choices{max-height:280px}
+.report-choice{display:flex!important;align-items:center;justify-content:flex-start;gap:8px;text-align:left;font-size:12px;font-weight:500;cursor:pointer;min-width:0}
+.report-choice input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:17px!important;height:17px!important;min-width:17px!important;max-width:17px!important;margin:0!important;padding:0!important;flex:none;accent-color:#dc192b}
+@media(max-width:620px){.report-choices{grid-template-columns:1fr}}
