@@ -291,7 +291,7 @@ async function printReportWithFavorites(){
  if(reportFrom&&reportTo&&reportFrom>reportTo)throw Error('A data inicial deve ser anterior à final');
  const fields=[...document.querySelectorAll('[data-report-image]')];
  const needed=new Map();
- for(const node of fields){const ref=node.dataset.reportImage;if(ref&&!needed.has(ref))needed.set(ref,[]);if(ref)needed.get(ref).push(node);}
+ for(const node of fields){if(node.querySelector('img')?.complete&&node.querySelector('img')?.naturalWidth)continue;const ref=node.dataset.reportImage;if(ref&&!needed.has(ref))needed.set(ref,[]);if(ref)needed.get(ref).push(node);}
  if(needed.size){
   if(!navigator.onLine)throw Error('Conecte à internet para incluir os prints favoritos no PDF.');
   const previous=document.querySelector('[data-tool-action="printReport"]');
