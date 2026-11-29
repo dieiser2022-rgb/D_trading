@@ -286,6 +286,26 @@ function downloadShares(){
  });
  toast('Imagem preparada. Se o Safari abrir a imagem, use Compartilhar → Salvar em Arquivos/Fotos.');
 }
+let reportPhotoUrls=[];
+async function printReportWithFavorites(){
+ if(reportFrom&&reportTo&&reportFrom>reportTo)throw Error('A data inicial deve ser anterior à final');
+ const fields=[...document.querySelectorAll('[data-report-image]')];
+ const needed=new Map();
+ for(const node of fields){const ref=node.dataset.reportImage;if(ref&&!needed.has(ref))needed.set(ref,[]);if(ref)needed.get(ref).push(node);}
+ if(needed.size){
+  if(!navigator.onLine)throw Error('Conecte à internet para incluir os prints favoritos no PDF.');
+  const previous=document.querySelector('[data-tool-action="printReport"]');
+  if(previous){previous.disabled=true;previous.textContent='Carregando prints favoritos...';}
+  try{
+   for(const [ref,nodes] of needed){
+    let blob;try{blob=await loadPrivateImage(ref);}catch(e){throw Error('Não consegui carregar o print favorito '+ref+': '+e.message);}
+    const url=URL.createObjectURL(blob);reportPhotoUrls.push(url);
+    for(const node of nodes){node.innerHTML='';const img=document.createElement('img');img.src=url;img.alt='Print de operação favoritada';node.appendChild(img);await new Promise((ok,fail)=>{if(img.complete&&img.naturalWidth){ok();return;}img.onload=ok;img.onerror=()=>fail(new Error('Não foi possível abrir o print favorito'));});}
+   }
+  }finally{if(previous){previous.disabled=false;previous.textContent='▤ Salvar PDF / Imprimir';}}
+ }
+ window.print();
+}
 function csvReport(){
  const list=reportTrades();
  const header=['Operação','Seção','Campo','Valor'];
@@ -325,7 +345,7 @@ document.addEventListener('click',e=>{
  else if(action==='downloadShare')downloadShares();
  else if(action==='report'){S.view='report';render();window.scrollTo(0,0)}
  else if(action==='reportBack'){S.view='dashboard';render()}
- else if(action==='printReport'){if(reportFrom&&reportTo&&reportFrom>reportTo){toast('A data inicial deve ser anterior à final.');return;}window.print();}
+ else if(action==='printReport'){void printReportWithFavorites().catch(err=>toast(err.message));}
  else if(action==='csvReport')csvReport();
  else if(action==='preset'){
   if(el.dataset.period==='7')reportFrom=dateMinus(6);
