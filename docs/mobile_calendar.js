@@ -37,6 +37,7 @@ function calendarView(){
  }
  const noDays=new Set(allNo.map(t=>t.date));
  const currentWithResult=current.filter(valueKnown),currentNet=currentWithResult.reduce((s,t)=>s+net(t),0);
+ const monthlyPayoff=dayPayoff(current);
  const wins=currentWithResult.filter(t=>net(t)>0).length;
  const rate=currentWithResult.length?wins/currentWithResult.length*100:0;
  const firstDay=new Date(y,m,1).getDay();
@@ -53,7 +54,7 @@ function calendarView(){
  }
  while(grid.length%7)grid.push('<div class="cal-outside" aria-hidden="true"></div>');
  const selectedHTML=selected?daySummary(selected,all,allNo):'';
- return `<section class="mobile-calendar"><div class="cal-heading"><h1>Calendário</h1><p class="hint">Seus resultados diários, sincronizados com o computador.</p></div><div class="cal-stats"><div><small>Trades do mês</small><strong>${current.length}</strong></div><div><small>P&L do mês</small><strong class="${sign(currentNet)}">${currentWithResult.length?esc(money(currentNet)):'—'}</strong></div><div><small>Win Rate</small><strong>${currentWithResult.length?pct(rate):'—'}</strong></div></div><div class="panel cal-container"><div class="cal-header"><button type="button" data-cal-action="prev" aria-label="Mês anterior">‹</button><h2>${esc(dateLabel(month))}</h2><button type="button" data-cal-action="next" aria-label="Próximo mês">›</button></div><div class="cal-grid cal-week">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<span>${d}</span>`).join('')}</div><div class="cal-grid cal-days">${grid.join('')}</div></div>${selectedHTML}</section>`;
+ return `<section class="mobile-calendar"><div class="cal-heading"><h1>Calendário</h1><p class="hint">Seus resultados diários, sincronizados com o computador.</p></div><div class="cal-stats"><div><small>Trades do mês</small><strong>${current.length}</strong></div><div><small>P&L do mês</small><strong class="${sign(currentNet)}">${currentWithResult.length?esc(money(currentNet)):'—'}</strong></div><div><small>Win Rate</small><strong>${currentWithResult.length?pct(rate):'—'}</strong></div><div><small>Payoff acum. (mês)</small><strong class="${monthlyPayoff.count?sign(monthlyPayoff.total):''}">${payoffLabel(monthlyPayoff)}</strong></div></div><div class="panel cal-container"><div class="cal-header"><button type="button" data-cal-action="prev" aria-label="Mês anterior">‹</button><h2>${esc(dateLabel(month))}</h2><button type="button" data-cal-action="next" aria-label="Próximo mês">›</button></div><div class="cal-grid cal-week">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<span>${d}</span>`).join('')}</div><div class="cal-grid cal-days">${grid.join('')}</div></div>${selectedHTML}</section>`;
 }
 function daySummary(date,all,allNo){
  const list=all.filter(t=>t.date===date).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
