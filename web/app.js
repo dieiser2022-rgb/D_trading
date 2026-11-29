@@ -17,6 +17,7 @@ const fields = {'date':'date','start':'start','end':'end','asset':'asset','marke
 const basePrefs={skin:'trader-pro',theme:'dark',primary:'#dc192b',columns:5,preset:'Padrão',compact:false,blocks:['equity','distribution','assets','strategies','weekdays','hours','metrics','performance']};
 let S={trades:[],accounts:[],strategies:[],books:[],sessions:[],timer:{running:0,elapsed:0},settings:{}};
 let P={...basePrefs};
+let tradeSaveInProgress=false;
 let dashboardAccount='all';
 let page='feed', formTab='Análise', draft={}, editingId=null, calendarAt=new Date(), selectedDay='', activeBook=null;
 let study={tradeId:null,index:0,tool:'pen',color:'#fe4d4d',width:4,undo:[]};
@@ -161,6 +162,9 @@ function computed(){const points=(num(draft.exit)-num(draft.entry))*(draft.direc
 async function uploadImages(files){for(let f of files){if(!f.type.startsWith('image/')){toast('Use uma imagem PNG, JPG, WEBP ou GIF');continue}let data=await readData(f);let p=await api('/api/upload',{data});draft.images??=[];draft.images.push(p.path)}render()}
 function readData(file){return new Promise((ok,fail)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>fail(new Error('Erro de leitura do arquivo'));r.readAsDataURL(file)})}
 async function saveTrade(){
+ if(tradeSaveInProgress)return;
+ tradeSaveInProgress=true;
+ try{
  draft.date ||= localDate();draft.images||=[];
  let p={...draft};delete p.id;delete p.extraAccounts;delete p.multiOverrides;
  p.accountId=p.accountId?Number(p.accountId):null;
@@ -182,6 +186,7 @@ async function saveTrade(){
  await reload();
  toast(editingId?'Operação atualizada':extra.length?'Operação registrada em '+(extra.length+1)+' contas':'Operação registrada com sucesso');
  nav('feed');
+ }finally{tradeSaveInProgress=false;}
 }
 function feed(){const t=[...S.trades].sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')));
  return header('Feed','Suas operações recentes',btn('⊕ Nova Operação','newTrade','primary'))+(t.length?`<div class="feed-grid">${t.map(x=>`<article class="card feed-card" data-action="details" data-id="${x.id}"><div class="feed-top"><div><strong>${esc(x.noTrade?'Não operei':x.asset)}</strong> <span class="pill">${esc(x.strategy||'Sem estratégia')}</span> ${x.favorite?'⭐':''}</div><strong class="${col(tnet(x))}">${x.noTrade?'—':money(tnet(x))}</strong></div><div class="feed-info"><span>▦ ${datePt(x.date)}</span><span>◷ ${esc(x.start||'—')}</span><span>${esc(x.market||'')}</span><span>${esc(x.direction||'')}</span><span>${esc(accountName(x))}</span></div>${x.images?.length?`<div class="feed-pic" data-action="study" data-id="${x.id}" data-index="0"><img src="${esc(x.images[0])}" alt="Print do trade ${esc(x.asset)}"></div>`:`<div class="feed-pic empty-pic">${x.noTrade?'Dia sem operação':'Sem print anexado'}</div>`}<div class="feed-footer"><span class="muted">${esc((x.analysis||x.review||'').slice(0,100))}</span><a data-action="details" data-id="${x.id}">Ver detalhes →</a></div></article>`).join('')}</div>`:blank('Seu feed está vazio','Adicione sua primeira operação para começar a registrar o histórico.','newTrade','Registrar operação'))}
