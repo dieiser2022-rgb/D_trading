@@ -51,3 +51,9 @@
 .bottomnav .navico{font-size:20px}
 .bottomnav button.active .navico{min-width:33px;min-height:32px}
 @media(min-width:430px){.bottomnav button{font-size:11px}}
+
+/* Payoff diario em R nas celulas do calendario */
+.cal-day .cal-payoff{font-size:8px;font-weight:800;line-height:1.1;white-space:nowrap;color:#d4cad0}
+.cal-day .cal-payoff.green{color:#30e895}
+.cal-day .cal-payoff.red{color:#ff677b}
+@media(max-width:390px){.cal-day .cal-payoff{font-size:7px}}
