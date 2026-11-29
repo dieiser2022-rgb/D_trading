@@ -54,7 +54,7 @@ function mobileReportCurve(values,title,unit=''){
  if(!values||values.length<2)return '<h2>'+esc(title)+'</h2><p>Sem dados suficientes para esta curva.</p>';
  const width=720,height=175,pad=28,lo=Math.min(0,...values),hi=Math.max(0,...values),spread=Math.max(1,hi-lo);
  const points=values.map((v,i)=>((pad+(width-2*pad)*i/(values.length-1)).toFixed(1))+','+(height-pad-(v-lo)/spread*(height-2*pad)).toFixed(1)).join(' ');
- const last=values.at(-1),clr=last>=0?'#129766':'#d6324e';
+ const last=values.at(-1),clr=last>0?'#10b981':last<0?'#ef4444':'#94a3b8';
  return '<h2>'+esc(title)+'</h2><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+esc(title)+'" class="report-curve"><polyline points="'+points+'" fill="none" stroke="'+clr+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="report-note">Saldo final: '+last.toFixed(2)+esc(unit)+' em '+(values.length-1)+' operações.</p>';
 }
 function mobileReportDistribution(items){
