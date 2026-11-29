@@ -47,7 +47,7 @@ function aggregate(t){const m=metrics(t),w=t.filter(x=>net(x)>0),l=t.filter(x=>n
 }
 function reportView(){
  const records=reportTrades(),fin=records.filter(x=>hasRecorded(x.pnl)),m=aggregate(fin);
- const assetTotals=new Map(),strategyTotals=new Map(),dayTotals=new Map();
+ const assetTotals=new Map(),strategyTotals=new Map(),dayTotals=new Map(),hourTotals=new Map();
  for(const trade of fin){
   const add=(map,key)=>{
    if(!hasRecorded(key))return;
@@ -56,6 +56,8 @@ function reportView(){
    map.set(key,cur);
   };
   add(assetTotals,trade.asset);add(strategyTotals,trade.strategy);add(dayTotals,trade.date);
+  const hour=String(trade.start||'').match(/^([01]\\d|2[0-3]):[0-5]\\d/);
+  if(hour)add(hourTotals,hour[1]+':00–'+hour[1]+':59');
  }
  const fmt=v=>esc(money(v));
  const accountOptions=accounts().map(a=>`<option value="${esc(a.id)}" ${reportAccount===a.id?'selected':''}>${esc(a.name)}</option>`).join('');
@@ -67,6 +69,8 @@ function reportView(){
   kpi('Resultado líquido',money(m.net));
   kpi('Win Rate',pct(m.rate));
   if(m.grossLoss>0)kpi('Profit Factor',m.pf.toFixed(2));
+  const minimum=minWinRate(fin);
+  if(minimum!==null)kpi('Win Rate mínimo (empate)',pct(minimum));
   kpi('Vitórias / Derrotas',`${m.wins} / ${m.losses}`);
   kpi('Expectativa / Trade',money(m.expectancy));
   kpi('Drawdown Máximo',money(m.dd));
@@ -91,7 +95,7 @@ function reportView(){
   const presentGroups=groups.map(group=>`<section class="report-op-section"><h4>${esc(group.section)}</h4><dl>${group.entries.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>`).join('');
   return `<article class="report-operation"><h3>Operação ${i+1}${hasRecorded(trade.asset)?' · '+esc(trade.asset):''}</h3>${presentGroups}</article>`;
  }).join('');
- return `<div class="mobile-report-controls"><button class="button secondary" data-tool-action="reportBack">← Voltar</button><h1>Relatório de Performance</h1><p class="hint">Escolha o período e a conta que deseja analisar.</p><div class="mob-two"><div class="field"><label for="rFrom">Data inicial</label><input id="rFrom" data-tool-input="from" type="date" value="${esc(reportFrom)}"></div><div class="field"><label for="rTo">Data final</label><input id="rTo" data-tool-input="to" type="date" value="${esc(reportTo)}"></div></div><div class="field"><label>Conta</label><select data-tool-input="account"><option value="all">Todas as contas</option>${accountOptions}</select></div><div class="mobile-report-presets"><button data-tool-action="preset" data-period="7">7 dias</button><button data-tool-action="preset" data-period="30">30 dias</button><button data-tool-action="preset" data-period="month">Este mês</button><button data-tool-action="preset" data-period="all">Todo histórico</button></div><div class="mobile-report-buttons"><button class="button" data-tool-action="printReport">▤ Salvar PDF / Imprimir</button><button class="button secondary" data-tool-action="csvReport">Exportar CSV</button></div><p class="mob-helper">O relatório inclui somente dados preenchidos. No iPhone, use a prévia de impressão para salvar como PDF. Valores de moedas diferentes não são convertidos.</p></div><article class="report-paper" id="report-paper"><header class="report-head"><h1>D_TRADING</h1><p>RELATÓRIO DE PERFORMANCE • GERADO EM ${esc(new Date().toLocaleString('pt-BR'))}</p><p>Período: ${esc(reportFrom||'Início')} a ${esc(reportTo||'Hoje')} • ${reportAccount==='all'?'Todas as contas':esc(accounts().find(a=>a.id===reportAccount)?.name||'Conta')}</p>${S.lastSync?`<p>Última sincronização: ${esc(new Date(S.lastSync).toLocaleString('pt-BR'))}</p>`:''}</header>${records.length?`<section class="report-kpis">${kpis.join('')}</section>${fin.length<records.length?`<p class="report-note">Indicadores financeiros calculados apenas sobre ${fin.length} operação(ões) com resultado preenchido.</p>`:''}${summaryTable('Resultado por Ativo',assetTotals,'Ativo')}${summaryTable('Resultado por Estratégia',strategyTotals,'Estratégia')}${summaryTable('Resultado Diário',dayTotals,'Data')}<h2>Operações do Período</h2>${operations}`:'<p>Nenhuma operação registrada no período selecionado.</p>'}<footer>Relatório gerado no D_Trading Mobile com os dados informados. Não substitui o extrato oficial da corretora.</footer></article>`;
+ return `<div class="mobile-report-controls"><button class="button secondary" data-tool-action="reportBack">← Voltar</button><h1>Relatório de Performance</h1><p class="hint">Escolha o período e a conta que deseja analisar.</p><div class="mob-two"><div class="field"><label for="rFrom">Data inicial</label><input id="rFrom" data-tool-input="from" type="date" value="${esc(reportFrom)}"></div><div class="field"><label for="rTo">Data final</label><input id="rTo" data-tool-input="to" type="date" value="${esc(reportTo)}"></div></div><div class="field"><label>Conta</label><select data-tool-input="account"><option value="all">Todas as contas</option>${accountOptions}</select></div><div class="mobile-report-presets"><button data-tool-action="preset" data-period="7">7 dias</button><button data-tool-action="preset" data-period="30">30 dias</button><button data-tool-action="preset" data-period="month">Este mês</button><button data-tool-action="preset" data-period="all">Todo histórico</button></div><div class="mobile-report-buttons"><button class="button" data-tool-action="printReport">▤ Salvar PDF / Imprimir</button><button class="button secondary" data-tool-action="csvReport">Exportar CSV</button></div><p class="mob-helper">O relatório inclui somente dados preenchidos. No iPhone, use a prévia de impressão para salvar como PDF. Valores de moedas diferentes não são convertidos.</p></div><article class="report-paper" id="report-paper"><header class="report-head"><h1>D_TRADING</h1><p>RELATÓRIO DE PERFORMANCE • GERADO EM ${esc(new Date().toLocaleString('pt-BR'))}</p><p>Período: ${esc(reportFrom||'Início')} a ${esc(reportTo||'Hoje')} • ${reportAccount==='all'?'Todas as contas':esc(accounts().find(a=>a.id===reportAccount)?.name||'Conta')}</p>${S.lastSync?`<p>Última sincronização: ${esc(new Date(S.lastSync).toLocaleString('pt-BR'))}</p>`:''}</header>${records.length?`<section class="report-kpis">${kpis.join('')}</section>${fin.length<records.length?`<p class="report-note">Indicadores financeiros calculados apenas sobre ${fin.length} operação(ões) com resultado preenchido.</p>`:''}${summaryTable('Resultado por Ativo',assetTotals,'Ativo')}${summaryTable('Resultado por Estratégia',strategyTotals,'Estratégia')}${summaryTable('Resultado por Horário de Entrada',hourTotals,'Horário')}${summaryTable('Resultado Diário',dayTotals,'Data')}<h2>Operações do Período</h2>${operations}`:'<p>Nenhuma operação registrada no período selecionado.</p>'}<footer>Relatório gerado no D_Trading Mobile com os dados informados. Não substitui o extrato oficial da corretora.</footer></article>`;
 }
 function clearShare(){
  for(const url of shareLinks)URL.revokeObjectURL(url);
