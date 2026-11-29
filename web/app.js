@@ -95,7 +95,7 @@ function performanceGroups(trades,kind){
  for(const trade of trades){
   let key;
   if(kind==='hour'){
-   const match=String(trade.start||'').trim().match(/^([01]\\d|2[0-3]):[0-5]\\d/);
+   const match=String(trade.start||'').trim().match(/^([01]\d|2[0-3]):[0-5]\d/);
    if(!match){omitted++;continue}
    key=match[1]+':00–'+match[1]+':59';
   }else key=String(trade.strategy||'').trim()||'Sem estratégia';
