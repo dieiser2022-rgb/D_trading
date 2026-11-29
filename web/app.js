@@ -262,7 +262,7 @@ function reportSvgCurve(values,title,unit=''){
  const w=760,h=195,left=43,right=15,top=14,bottom=23,lo=Math.min(0,...values),hi=Math.max(0,...values),range=Math.max(1,hi-lo);
  const xp=i=>left+i/(values.length-1)*(w-left-right),yp=v=>h-bottom-(v-lo)/range*(h-top-bottom);
  const path=values.map((v,i)=>(i?'L':'M')+xp(i).toFixed(1)+','+yp(v).toFixed(1)).join(' ');
- const baseline=yp(0),stroke=values.at(-1)>=0?'#159b70':'#e14351';
+ const baseline=yp(0),stroke=values.at(-1)>0?'#10b981':values.at(-1)<0?'#ef4444':'#94a3b8';
  return '<h2>'+esc(title)+'</h2><svg viewBox="0 0 '+w+' '+h+'" aria-label="'+esc(title)+'" role="img" style="width:100%;max-height:230px"><line x1="'+left+'" x2="'+(w-right)+'" y1="'+baseline+'" y2="'+baseline+'" stroke="#b4bac6" stroke-dasharray="5 4"/><path d="'+path+'" fill="none" stroke="'+stroke+'" stroke-width="3" stroke-linejoin="round"/><text x="'+left+'" y="12" font-size="11" fill="#5b6572">'+hi.toFixed(2)+esc(unit)+'</text><text x="'+left+'" y="'+(h-5)+'" font-size="11" fill="#5b6572">'+lo.toFixed(2)+esc(unit)+'</text></svg><p class="note">Último valor: '+values.at(-1).toFixed(2)+esc(unit)+' · '+(values.length-1)+' operações</p>';
 }
 function reportWinLossChart(trades){
