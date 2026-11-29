@@ -3,6 +3,8 @@
 const oldDetail=detail,oldFeedCard=feedCard,oldDashboard=dashboard,oldSettings=settings,oldRender=render;
 let shareId=null,shareFiles=[],shareLinks=[],shareBusy=false,shareError='',shareText='';
 let reportFrom=isoDate().slice(0,8)+'01',reportTo=isoDate(),reportAccounts=null;
+const reportSectionOptions=[['summary','Resumo de indicadores'],['equity','Curva de capital'],['payoff','Curva de payoff em R'],['strategy','Performance por estratégia'],['asset','Performance por ativo'],['hours','Análise por horário'],['direction','Compra x venda'],['cross','Estratégia x horário'],['stops','Estatísticas dos stops'],['favorites','Favoritos com prints'],['insights','Comentários automáticos']];
+let reportSelectedSections=new Set(reportSectionOptions.map(x=>x[0]));
 const $tool=selector=>document.querySelector(selector);
 const lookup=id=>recordsAll().find(r=>r.kind==='trade'&&r.record_id===id);
 const attachedTrade=r=>({id:r.record_id,...r.data?.payload,rev:r.revision,pending:!!r.pending});
@@ -48,6 +50,18 @@ function aggregate(t){const m=metrics(t),w=t.filter(x=>net(x)>0),l=t.filter(x=>n
 function reportGroups(items,keyFn){const map=new Map();for(const t of items){const key=String(keyFn(t)||'Sem informação');if(!map.has(key))map.set(key,{key,count:0,wins:0,amount:0,r:0,rcount:0});const g=map.get(key),v=net(t);g.count++;g.amount+=v;if(v>.005)g.wins++;const raw=String(t.risk??'').trim().replace(',','.');const risk=raw===''?NaN:Number(raw);if(Number.isFinite(risk)&&risk!==0){g.r+=v/Math.abs(risk);g.rcount++;}}return [...map.values()].sort((a,b)=>b.amount-a.amount);}
 function reportChart(title,groups){if(!groups.length)return '';const mx=Math.max(1,...groups.map(x=>Math.abs(x.amount)));return '<h2>'+esc(title)+'</h2><div class="report-bars">'+groups.map(g=>'<div class="report-bar-item"><div class="report-bar-row"><b>'+esc(g.key)+'</b><span>'+g.count+' trades · '+pct(g.wins/g.count*100)+' · '+money(g.amount)+(g.rcount?' · '+g.r.toFixed(2)+'R':'')+'</span></div><div class="report-bar-track"><div class="report-bar-fill '+(g.amount<0?'loss':'')+'" style="width:'+Math.max(1,Math.abs(g.amount)/mx*100)+'%"></div></div></div>').join('')+'</div>';}
 function reportStops(items){const stops=items.filter(t=>t.stoppedOut===true),filled=stops.filter(t=>hasRecorded(t.mfePoints)&&Number.isFinite(Number(t.mfePoints))&&Number(t.mfePoints)>=0),nums=filled.map(t=>Number(t.mfePoints)),avg=nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null,sorted=[...nums].sort((a,b)=>a-b),median=sorted.length?sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2:null;return '<h2>Análise dos stops confirmados</h2><div class="report-stop-grid"><div><small>Stops marcados</small><b>'+stops.length+'</b></div><div><small>Com pontos informados</small><b>'+nums.length+'</b></div><div><small>Pontos favoráveis médios</small><b>'+(avg===null?'—':avg.toFixed(2))+'</b></div><div><small>Mediana de pontos</small><b>'+(median===null?'—':median.toFixed(2))+'</b></div></div><p class="report-note">Somente stops sinalizados no cadastro entram aqui. Pontos favoráveis (MFE) são movimento anterior ao stop, não lucro realizado. Não inferimos stops antigos pelos prejuízos.</p>';}
+function mobileReportCurve(values,title,unit=''){
+ if(!values||values.length<2)return '<h2>'+esc(title)+'</h2><p>Sem dados suficientes para esta curva.</p>';
+ const width=720,height=175,pad=28,lo=Math.min(0,...values),hi=Math.max(0,...values),spread=Math.max(1,hi-lo);
+ const points=values.map((v,i)=>((pad+(width-2*pad)*i/(values.length-1)).toFixed(1))+','+(height-pad-(v-lo)/spread*(height-2*pad)).toFixed(1)).join(' ');
+ const last=values.at(-1),clr=last>=0?'#129766':'#d6324e';
+ return '<h2>'+esc(title)+'</h2><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+esc(title)+'" class="report-curve"><polyline points="'+points+'" fill="none" stroke="'+clr+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="report-note">Saldo final: '+last.toFixed(2)+esc(unit)+' em '+(values.length-1)+' operações.</p>';
+}
+function mobileReportDistribution(items){
+ if(!items.length)return '';
+ const w=items.filter(t=>net(t)>.005).length,l=items.filter(t=>net(t)<-.005).length,b=items.length-w-l;
+ return '<h2>Distribuição Win / Loss</h2><div class="report-dist"><span style="width:'+(w/items.length*100)+'%;background:#159d71"></span><span style="width:'+(l/items.length*100)+'%;background:#db304d"></span><span style="width:'+(b/items.length*100)+'%;background:#999"></span></div><p>Wins: '+w+' · Losses: '+l+' · Breakeven: '+b+'</p>';
+}
 function reportView(){
  const records=reportTrades(),fin=records.filter(x=>hasRecorded(x.pnl)),m=aggregate(fin);
  const assetTotals=new Map(),strategyTotals=new Map(),dayTotals=new Map(),hourTotals=new Map();
@@ -71,6 +85,10 @@ function reportView(){
  const observation=strongest?'Na amostra selecionada, '+strongest.key+' teve o maior resultado positivo entre grupos com ao menos 3 operações: '+strongest.count+' trades, '+money(strongest.amount)+', acerto de '+pct(strongest.wins/strongest.count*100)+'.':'Não há pelo menos 3 operações com resultado positivo em uma mesma combinação de estratégia e horário para destacar.';
  const favorites=records.filter(t=>t.favorite===true);
  const favoritesHtml=favorites.length?'<h2>Operações favoritas e seus prints</h2>'+favorites.map(t=>'<section class="report-favorite"><h3>'+esc(t.asset||'Trade')+' · '+esc(t.date||'')+' · '+esc(accountName(t))+'</h3><p>Resultado: '+esc(money(net(t)))+' · Estratégia: '+esc(t.strategy||'—')+'</p>'+((t.images||[]).length?t.images.map((im,i)=>'<div class="report-print" data-report-image="'+esc(im)+'"><span>Print '+(i+1)+' será carregado para o PDF</span></div>').join(''):'<p>Trade favoritado sem print anexado.</p>')+'</section>').join(''):'<p class="report-note">Nenhuma operação favorita neste período e seleção de contas.</p>';
+ const equity=[0],riskCurve=[0];let totalEquity=0,totalR=0;
+ for(const trade of fin){const value=net(trade);totalEquity+=value;equity.push(totalEquity);const raw=String(trade.risk??'').trim().replace(',','.'),risk=raw===''?NaN:Number(raw);if(Number.isFinite(risk)&&risk!==0)totalR+=value/Math.abs(risk);riskCurve.push(totalR);}
+ const selected=key=>reportSelectedSections.has(key);
+ const sectionsMarkup=reportSectionOptions.map(([key,label])=>'<label class="report-check"><input type="checkbox" data-report-section="'+key+'" '+(selected(key)?'checked':'')+'><span>'+esc(label)+'</span></label>').join('');
  const fmt=v=>esc(money(v));
  const accountOptions=accounts().map(a=>`<label style="display:flex;align-items:center;gap:9px;padding:6px 0"><input type="checkbox" data-report-account="${esc(a.id)}" ${reportAccounts===null||reportAccounts.includes(String(a.id))?'checked':''}><span>${esc(a.name)} · ${esc(a.currency||'')}</span></label>`).join('');
  const kpis=[];
