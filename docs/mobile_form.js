@@ -5,7 +5,7 @@ let draft=null, tab='Análise', section='', attachments=[], saving=false;
 let editRecordId=null, editRevision=0, editCreated='';
 const A=(s)=>esc(s??'');
 const text=(k)=>String(draft?.[k]??'');
-const dt=()=>({date:isoDate(),start:localTime(),end:'',asset:'',market:'Futuros',direction:'Compra',strategy:'',accountSyncId:'',entry:'',exit:'',stop:'',risk:'',pnl:'',fees:'0',analysis:'',psychology:'',planning:'',notes:'',review:'',good:'',improve:'',mistakes:'',lessons:'',timeframe:'',trend:'',followed:'',impulsive:'',revenge:'',confidence:'',discipline:'',target1:'',target2:'',target3:'',tag:'',favorite:false,noTrade:false,rating:3,images:[]});
+const dt=()=>({date:isoDate(),start:localTime(),end:'',asset:'',market:'Futuros',direction:'Compra',strategy:'',accountSyncId:'',extraAccountSyncIds:[],extraAccountValues:{},entry:'',exit:'',stop:'',risk:'',pnl:'',fees:'0',analysis:'',psychology:'',planning:'',notes:'',review:'',good:'',improve:'',mistakes:'',lessons:'',timeframe:'',trend:'',followed:'',impulsive:'',revenge:'',confidence:'',discipline:'',target1:'',target2:'',target3:'',tag:'',favorite:false,noTrade:false,rating:3,images:[]});
 function ensure(){if(!draft)draft=dt();return draft}
 function field(label,key,type='text',extra=''){
  const v=text(key);
@@ -35,10 +35,18 @@ function computed(){
 function readOnly(label,value){
  return `<div class="field"><label>${A(label)}</label><div class="mob-computed">${A(value)}</div></div>`;
 }
+function extraAccountField(){
+ if(editRecordId||!draft?.accountSyncId||accounts().length<2)return '';
+ const selected=new Set((draft.extraAccountSyncIds||[]).map(String));
+ return `<div class="field" style="margin-top:12px"><label>Operação também em outras contas (opcional)</label><p class="mob-helper">Marque as contas que executaram o mesmo trade. Cada uma terá seu registro e suas estatísticas. Valores em branco usam os da conta principal.</p>${accounts().filter(ac=>ac.id!==draft.accountSyncId).map(ac=>{
+  const id=String(ac.id),checked=selected.has(id),val=draft.extraAccountValues?.[id]||{};
+  return `<div class="panel" style="padding:11px;margin:9px 0"><label style="display:flex;align-items:center;gap:9px"><input type="checkbox" data-extra-mobile-account="${A(id)}" ${checked?'checked':''}><strong>${A(ac.name)}</strong></label>${checked?`<div class="mob-two" style="margin-top:12px"><div class="field"><label>Risco</label><input type="text" inputmode="decimal" data-extra-mobile-value="risk" data-extra-mobile-id="${A(id)}" placeholder="Igual à principal" value="${A(val.risk||'')}"></div><div class="field"><label>Resultado bruto</label><input type="text" inputmode="decimal" data-extra-mobile-value="pnl" data-extra-mobile-id="${A(id)}" placeholder="Igual à principal" value="${A(val.pnl||'')}"></div><div class="field"><label>Taxas</label><input type="text" inputmode="decimal" data-extra-mobile-value="fees" data-extra-mobile-id="${A(id)}" placeholder="Igual à principal" value="${A(val.fees||'')}"></div></div>`:''}</div>`;
+ }).join('')}</div>`;
+}
 function content(){
  switch(tab){
  case 'Análise':return `${imageField()}${area('Texto da Análise','analysis','Leitura do mercado, contexto, motivos da entrada, níveis e gerenciamento...',7)}`;
- case 'Básico':return `<div class="mob-two">${field('Data','date','date')}${field('Horário de entrada','start','time')}${field('Horário de saída','end','time')}${`<div class="field"><label>Duração</label><div id="mobileDurationComputed" class="mob-computed">${A(duration())}</div></div>`}</div>${field('Ativo','asset','text','list="mobileAssets" placeholder="NASDAQ, XAUUSD, US30..."')}<datalist id="mobileAssets">${['NASDAQ','USTEC','XAUUSD','US30','ES','NQ','SPX','DXY'].map(x=>`<option value="${x}">`).join('')}</datalist><div class="mob-two">${select('Mercado','market',['Futuros','Forex','CFD','Ações','Opções','Criptomoedas','Outros'])}${select('Tipo de operação','direction',['Compra','Venda'])}</div><div class="mob-create-inline">${select('Estratégia','strategy',strategies().map(x=>x.name))}<button type="button" class="button secondary" data-mobile-action="strategy">+ Nova estratégia</button></div><div class="mob-create-inline"><div class="field"><label for="mob_account">Nome da Conta *</label><select id="mob_account" data-mobile-field="accountSyncId"><option value="">Selecione uma conta</option>${accounts().map(ac=>`<option value="${A(ac.id)}" ${draft.accountSyncId===ac.id?'selected':''}>${A(ac.name)} · ${A(ac.kind||'Pessoal')} · ${A(ac.currency||'USD')}</option>`).join('')}</select></div><button type="button" class="button secondary" data-mobile-action="account">+ Nova conta</button></div>${readOnly('Tipo de Conta',accounts().find(ac=>ac.id===draft.accountSyncId)?.kind||'Definido pela conta')}<p class="mob-helper">Toda nova conta exige um capital inicial. Contas e estratégias ficam disponíveis no iPhone e no computador após sincronizar.</p>`;
+ case 'Básico':return `<div class="mob-two">${field('Data','date','date')}${field('Horário de entrada','start','time')}${field('Horário de saída','end','time')}${`<div class="field"><label>Duração</label><div id="mobileDurationComputed" class="mob-computed">${A(duration())}</div></div>`}</div>${field('Ativo','asset','text','list="mobileAssets" placeholder="NASDAQ, XAUUSD, US30..."')}<datalist id="mobileAssets">${['NASDAQ','USTEC','XAUUSD','US30','ES','NQ','SPX','DXY'].map(x=>`<option value="${x}">`).join('')}</datalist><div class="mob-two">${select('Mercado','market',['Futuros','Forex','CFD','Ações','Opções','Criptomoedas','Outros'])}${select('Tipo de operação','direction',['Compra','Venda'])}</div><div class="mob-create-inline">${select('Estratégia','strategy',strategies().map(x=>x.name))}<button type="button" class="button secondary" data-mobile-action="strategy">+ Nova estratégia</button></div><div class="mob-create-inline"><div class="field"><label for="mob_account">Nome da Conta *</label><select id="mob_account" data-mobile-field="accountSyncId"><option value="">Selecione uma conta</option>${accounts().map(ac=>`<option value="${A(ac.id)}" ${draft.accountSyncId===ac.id?'selected':''}>${A(ac.name)} · ${A(ac.kind||'Pessoal')} · ${A(ac.currency||'USD')}</option>`).join('')}</select></div><button type="button" class="button secondary" data-mobile-action="account">+ Nova conta</button></div>${readOnly('Tipo de Conta',accounts().find(ac=>ac.id===draft.accountSyncId)?.kind||'Definido pela conta')}<p class="mob-helper">Toda nova conta exige um capital inicial. Contas e estratégias ficam disponíveis no iPhone e no computador após sincronizar.</p>${extraAccountField()}`;
  case 'Resultado':{const v=computed();return `<div class="mob-two">${field('Preço de Entrada','entry','text','inputmode="decimal"')}${field('Preço de Saída','exit','text','inputmode="decimal"')}${field('Preço do Stop','stop','text','inputmode="decimal"')}${field('Risco Financeiro ($)','risk','text','inputmode="decimal" placeholder="Ex.: 30"')}${field('Resultado Financeiro Bruto ($)','pnl','text','inputmode="decimal" placeholder="Ex.: 50 ou -20"')}${field('Custos / Taxas ($)','fees','text','inputmode="decimal"')}</div><div id="mobileComputed" class="mob-computed-grid">${readOnly('Resultado em Pontos',v.pts)}${readOnly('Resultado Líquido',v.net)}${readOnly('% sobre capital inicial',v.pct)}${readOnly('Resultado R:R',v.rr)}</div><p class="mob-helper">Informe o P&L bruto. O líquido desconta taxas; os pontos respeitam Compra/Venda. Para calcular R:R, informe o risco financeiro.</p>`;}
  case 'Psicologia':return `<div class="mob-two">${select('Seguiu seu plano?','followed',['Sim','Não','Parcialmente'])}${select('Operou por impulso?','impulsive',['Não','Sim'])}${select('Fez revenge trade?','revenge',['Não','Sim'])}${field('Confiança (0 a 10)','confidence','number','min="0" max="10"')}${field('Disciplina (0 a 10)','discipline','number','min="0" max="10"')}</div>${area('Emoções e comportamento','psychology','Como você se sentiu durante a operação?')}`;
  case 'Planejamento':return `<div class="mob-two">${field('Alvo 1','target1','text','inputmode="decimal"')}${field('Alvo 2','target2','text','inputmode="decimal"')}${field('Alvo 3','target3','text','inputmode="decimal"')}</div>${area('Gerenciamento e plano de execução','planning','Parciais, invalidação, hipótese e limites...',5)}`;
@@ -115,6 +123,7 @@ async function saveOperation(e){
   if(!accounts().some(ac=>ac.id===draft.accountSyncId)){tab='Básico';render();throw Error('Selecione uma conta ou crie uma nova');}
  }
  const payload={...draft,images:[...(draft.images||[])]};
+ delete payload.extraAccountSyncIds;delete payload.extraAccountValues;
  if(draft.noTrade){payload.accountSyncId=null;payload.asset='';payload.pnl='0';payload.fees='0';payload.images=[];}
  else {
   for(const [key,label] of [['entry','Preço de Entrada'],['exit','Preço de Saída'],['stop','Preço do Stop'],['risk','Risco'],['pnl','Resultado Bruto'],['fees','Taxas'],['target1','Alvo 1'],['target2','Alvo 2'],['target3','Alvo 3']]){
@@ -130,7 +139,23 @@ async function saveOperation(e){
  for(const f of attachments)payload.images.push(await uploadImage(f));
  const now=new Date().toISOString();
  if(editRecordId)await queueRecordChange('trade',editRecordId,{payload,created:editCreated,updated:now},false,editRevision);
- else await queue('trade',{payload,created:now,updated:now});
+ else {
+  const chosen=[...new Set((draft.extraAccountSyncIds||[]).map(String))].filter(id=>id!==String(payload.accountSyncId));
+  if(chosen.length){
+   const group=crypto.randomUUID();
+   const records=[{...payload,multiTradeGroup:group},...chosen.map(id=>{
+    const ac=accounts().find(a=>String(a.id)===id);
+    if(!ac)throw Error('Uma das contas selecionadas não existe');
+    const extra={...payload,accountSyncId:id,multiTradeGroup:group};
+    const vals=draft.extraAccountValues?.[id]||{};
+    for(const field of ['risk','pnl','fees'])if(String(vals[field]??'').trim()!=='')extra[field]=normalizeNum(vals[field],field,false);
+    extra.rr=Number(extra.risk)>0?String((Number(extra.pnl||0)-Number(extra.fees||0))/Math.abs(Number(extra.risk))):'';
+    return extra;
+   })];
+   // Persist each record locally before attempting cloud sync.
+   for(const value of records)await queue('trade',{payload:value,created:now,updated:now});
+  }else await queue('trade',{payload,created:now,updated:now});
+ }
  const wasEditing=!!editRecordId;
  resetForm();S.view='feed';render();toast(wasEditing?'Alterações salvas no iPhone; sincronize com a nuvem.':navigator.onLine?'Operação salva. Enviando à nuvem...':'Operação salva offline, pendente de sincronização.');
  if(navigator.onLine)await sync();
@@ -144,8 +169,18 @@ document.addEventListener('click',e=>{
  if(editRecordId&&(!confirm('Sair da edição e abrir um cadastro novo? As alterações não salvas serão descartadas.'))){e.preventDefault();e.stopImmediatePropagation();return;}
  resetForm();
 },true);
+document.addEventListener('input',e=>{
+ const el=e.target.closest('[data-extra-mobile-value]');if(!el||!draft)return;
+ draft.extraAccountValues||={};const id=String(el.dataset.extraMobileId);
+ draft.extraAccountValues[id]||={};draft.extraAccountValues[id][el.dataset.extraMobileValue]=el.value;
+});
 document.addEventListener('input',currentField);
 document.addEventListener('change',e=>{
+ if(e.target.matches('[data-extra-mobile-account]')){
+  const id=String(e.target.dataset.extraMobileAccount),selected=new Set((draft.extraAccountSyncIds||[]).map(String));
+  if(e.target.checked)selected.add(id);else selected.delete(id);
+  draft.extraAccountSyncIds=[...selected];render();return;
+ }
  if(e.target.matches('[data-mobile-upload]')){addFiles(e.target.files);return;}
  if(e.target.matches('[data-mobile-field]'))currentField(e);
 });
