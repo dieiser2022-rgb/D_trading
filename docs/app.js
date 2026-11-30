@@ -53,9 +53,9 @@ function trades(){return recordsAll().filter(r=>r.kind==='trade'&&r.data?.payloa
 function noTradeDays(){return recordsAll().filter(r=>r.kind==='trade'&&r.data?.payload?.noTrade).map(r=>({id:r.record_id,rev:r.revision,pending:r.pending||false,...r.data.payload,accountSyncId:r.data.payload.accountSyncId}))}
 const financialEnabled=t=>t.financialEnabled!==false;
 const tradeOutcome=t=>{
- if(t.signalOutcome==='win')return 1;
- if(t.signalOutcome==='loss')return -1;
- if(t.signalOutcome==='be')return 0;
+ if(!financialEnabled(t)&&t.signalOutcome==='win')return 1;
+ if(!financialEnabled(t)&&t.signalOutcome==='loss')return -1;
+ if(!financialEnabled(t)&&t.signalOutcome==='be')return 0;
  const value=asNum(t.pnl)-asNum(t.fees);return value>.005?1:value<-.005?-1:0;
 };
 const net=t=>financialEnabled(t)?asNum(t.pnl)-asNum(t.fees):0;
