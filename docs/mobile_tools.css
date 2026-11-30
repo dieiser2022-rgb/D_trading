@@ -109,3 +109,19 @@
 .report-glossary-grid>div{break-inside:avoid;page-break-inside:avoid}
 .report-glossary-grid b{color:#111827}
 @media print{.report-curve-section{break-inside:avoid!important;page-break-inside:avoid!important}.report-curve-frame .report-curve{height:auto!important;max-height:none!important}.report-glossary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* Calendário imprimível do relatório: financeiro e sinais */
+.report-calendar{margin:14px 0 24px}
+.report-calendar-month{break-inside:avoid;page-break-inside:avoid;margin:14px 0 22px}
+.report-calendar-month h3{text-align:center;font-size:13px;text-transform:capitalize;margin:9px 0}
+.report-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.report-calendar-weekday{font-size:9px;font-weight:700;text-align:center;color:#64748b;padding:5px 0}
+.report-calendar-cell,.report-calendar-empty{min-height:48px;border:1px solid #e1e5ec;border-radius:5px;padding:4px 2px;min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-sizing:border-box}
+.report-calendar-cell b{font-size:11px;color:#334155}
+.report-calendar-cell span{font-size:9px;font-weight:700;overflow-wrap:anywhere}
+.report-calendar-cell small{font-size:8px;overflow-wrap:anywhere}
+.report-calendar-cell.positive{background:#e6f7ee;border-color:#a6dec2;color:#087d53}
+.report-calendar-cell.negative{background:#fff0f2;border-color:#edb3bc;color:#b72c40}
+.report-calendar-cell.neutral{background:#f5f6f8}
+.report-calendar-cell.outside{opacity:.4}
+@media print{.report-calendar-month{break-inside:avoid!important;page-break-inside:avoid!important}.report-calendar-grid{grid-template-columns:repeat(7,minmax(0,1fr))!important}}
