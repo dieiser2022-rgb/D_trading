@@ -64,7 +64,7 @@ function groupSignalOutcome(t){const v=t.groupOutcome||(!financialEnabled(t)?t.s
 function groupSignalTrades(items){
  const map=new Map();
  for(const t of items){if(t.sentToGroup!==true&&financialEnabled(t))continue;const key=t.multiTradeGroup?'group:'+t.multiTradeGroup:'trade:'+t.id,prev=map.get(key);
- if(!prev||(t.sentToGroup&&!prev.sentToGroup)||(!financialEnabled(t)&&financialEnabled(prev)))map.set(key,t)}
+ if(!prev||(t.sentToGroup&&!prev.sentToGroup)||(!!t.sentToGroup===!!prev.sentToGroup&&!financialEnabled(t)&&financialEnabled(prev)))map.set(key,t)}
  return [...map.values()].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.start||'').localeCompare(String(b.start||'')));
 }
 
