@@ -280,6 +280,8 @@ class Handler(BaseHTTPRequestHandler):
                 seen.add(aid)
                 p=dict(main)
                 p['accountId']=aid
+                p['sentToGroup']=bool(main.get('sentToGroup')) if len(prepared)==0 else False
+                p['groupOutcome']=main.get('groupOutcome','auto') if len(prepared)==0 else 'auto'
                 p['financialEnabled']=entry.get('financialEnabled',main.get('financialEnabled',True)) is not False
                 if not p['financialEnabled']:
                     outcome=entry.get('signalOutcome',main.get('signalOutcome','auto'))
