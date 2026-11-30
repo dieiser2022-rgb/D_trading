@@ -51,19 +51,32 @@ const accounts=()=>recordsAll().filter(r=>r.kind==='account').map(r=>({id:r.reco
 const strategies=()=>recordsAll().filter(r=>r.kind==='strategy').map(r=>({id:r.record_id,...r.data}));
 function trades(){return recordsAll().filter(r=>r.kind==='trade'&&r.data?.payload&&!r.data.payload.noTrade).map(r=>({id:r.record_id,rev:r.revision,pending:r.pending||false,...r.data.payload,accountSyncId:r.data.payload.accountSyncId})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.start||'').localeCompare(String(a.start||'')))}
 function noTradeDays(){return recordsAll().filter(r=>r.kind==='trade'&&r.data?.payload?.noTrade).map(r=>({id:r.record_id,rev:r.revision,pending:r.pending||false,...r.data.payload,accountSyncId:r.data.payload.accountSyncId}))}
-const net=t=>asNum(t.pnl)-asNum(t.fees);
-function metrics(t=trades()){const wins=t.filter(x=>net(x)>0),losses=t.filter(x=>net(x)<0),grossWin=wins.reduce((s,t)=>s+net(t),0),grossLoss=-losses.reduce((s,t)=>s+net(t),0),sum=t.reduce((s,x)=>s+net(x),0);return {count:t.length,wins:wins.length,losses:losses.length,net:sum,rate:t.length?wins.length/t.length*100:0,pf:grossLoss?grossWin/grossLoss:(grossWin?Infinity:0),best:t.length?Math.max(...t.map(net)):0,worst:t.length?Math.min(...t.map(net)):0}}
+const financialEnabled=t=>t.financialEnabled!==false;
+const tradeOutcome=t=>{
+ if(t.signalOutcome==='win')return 1;
+ if(t.signalOutcome==='loss')return -1;
+ if(t.signalOutcome==='be')return 0;
+ const value=asNum(t.pnl)-asNum(t.fees);return value>.005?1:value<-.005?-1:0;
+};
+const net=t=>financialEnabled(t)?asNum(t.pnl)-asNum(t.fees):0;
+function metrics(t=trades()){
+ const fin=t.filter(financialEnabled),wins=t.filter(x=>tradeOutcome(x)>0),losses=t.filter(x=>tradeOutcome(x)<0);
+ const grossWin=fin.filter(x=>net(x)>0).reduce((s,x)=>s+net(x),0);
+ const grossLoss=-fin.filter(x=>net(x)<0).reduce((s,x)=>s+net(x),0);
+ const sum=fin.reduce((s,x)=>s+net(x),0);
+ return {count:t.length,wins:wins.length,losses:losses.length,net:sum,financialCount:fin.length,signalOnlyCount:t.length-fin.length,rate:t.length?wins.length/t.length*100:0,pf:grossLoss?grossWin/grossLoss:(grossWin?Infinity:0),best:fin.length?Math.max(...fin.map(net)):0,worst:fin.length?Math.min(...fin.map(net)):0};
+}
 function payoffMetrics(items){
  const ordered=[...items].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.start||'').localeCompare(String(b.start||'')));
  let win=0,loss=0,nw=0,nl=0,totalR=0,winR=0,lossR=0,validR=0;
  const curve=[0],rCurve=[0];
  for(const t of ordered){
   const v=net(t);
-  if(v>0.005){win+=v;nw++}else if(v<-.005){loss-=v;nl++}
+  if(financialEnabled(t)&&v>0.005){win+=v;nw++}else if(financialEnabled(t)&&v<-.005){loss-=v;nl++}
   curve.push(win-loss);
   const rawRisk=String(t.risk??'').trim().replace(',','.');
   const risk=rawRisk===''?NaN:Number(rawRisk);
-  if(Number.isFinite(risk)&&risk!==0){
+  if(financialEnabled(t)&&Number.isFinite(risk)&&risk>0){
    const r=v/Math.abs(risk);
    if(Number.isFinite(r)){
     totalR+=r;
@@ -74,7 +87,7 @@ function payoffMetrics(items){
   rCurve.push(totalR);
  }
  const avgWin=nw?win/nw:null,avgLoss=nl?loss/nl:null;
- return {win,loss,avgWin,avgLoss,ratio:avgWin!==null&&avgLoss!==null&&avgLoss>0?avgWin/avgLoss:null,curve,rCurve,payoffAcumuladoR:validR?totalR:null,winR,lossR,missingR:ordered.length-validR};
+ return {win,loss,avgWin,avgLoss,ratio:avgWin!==null&&avgLoss!==null&&avgLoss>0?avgWin/avgLoss:null,curve,rCurve,payoffAcumuladoR:validR?totalR:null,winR,lossR,missingR:ordered.filter(financialEnabled).length-validR};
 }
 function payoffCurveChart(values){
  if(values.length<2)return '<p class="hint">Registre operações para visualizar o acumulado.</p>';
