@@ -280,8 +280,15 @@ class Handler(BaseHTTPRequestHandler):
                 seen.add(aid)
                 p=dict(main)
                 p['accountId']=aid
+                p['financialEnabled']=entry.get('financialEnabled',main.get('financialEnabled',True)) is not False
+                if not p['financialEnabled']:
+                    outcome=entry.get('signalOutcome','auto')
+                    if outcome not in ('auto','win','loss','be'): raise ValueError('Resultado do sinal inválido')
+                    p['signalOutcome']=outcome
+                    p['risk']=''
+                    p['fees']=''
                 for field in ('risk','pnl','fees'):
-                    if field in entry and entry[field] is not None: p[field]=entry[field]
+                    if p['financialEnabled'] and field in entry and entry[field] is not None: p[field]=entry[field]
                 for field in ('risk','pnl','fees'):
                     raw=str(p.get(field,'') or '').strip().replace(',','.')
                     if raw and not isinstance(p.get(field),bool):
@@ -292,7 +299,7 @@ class Handler(BaseHTTPRequestHandler):
                         except (ValueError,TypeError): raise ValueError('Valor financeiro inválido em '+field)
                     elif raw: raise ValueError('Valor financeiro inválido em '+field)
                 risk=float(p.get('risk') or 0)
-                p['rr']=str((float(p.get('pnl') or 0)-float(p.get('fees') or 0))/abs(risk)) if risk else ''
+                p['rr']=str((float(p.get('pnl') or 0)-float(p.get('fees') or 0))/abs(risk)) if risk and p['financialEnabled'] else ''
                 p['multiTradeGroup']=group_id
                 validate_trade(p)
                 prepared.append(p)
