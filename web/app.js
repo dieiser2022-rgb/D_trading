@@ -46,7 +46,7 @@ function tradeOutcome(t){
 function tnet(t){return financialEnabled(t)?num(t.pnl)-num(t.fees):0}
 function onlyFinancialTrades(t){return t.filter(financialEnabled)}
 function groupOutcome(t){const v=t.groupOutcome||(!financialEnabled(t)?t.signalOutcome:'auto');return v==='win'?1:v==='loss'?-1:v==='be'?0:tradeOutcome(t)}
-function sentGroupTrades(items){const m=new Map();for(const t of items){if(t.sentToGroup!==true&&financialEnabled(t))continue;const key=t.multiTradeGroup?'group:'+t.multiTradeGroup:'trade:'+t.id;const p=m.get(key);if(!p||(t.sentToGroup&&!p.sentToGroup)||(!financialEnabled(t)&&financialEnabled(p)))m.set(key,t)}return [...m.values()]}
+function sentGroupTrades(items){const m=new Map();for(const t of items){if(t.sentToGroup!==true&&financialEnabled(t))continue;const key=t.multiTradeGroup?'group:'+t.multiTradeGroup:'trade:'+t.id;const p=m.get(key);if(!p||(t.sentToGroup&&!p.sentToGroup)||(!!t.sentToGroup===!!p.sentToGroup&&!financialEnabled(t)&&financialEnabled(p)))m.set(key,t)}return [...m.values()]}
 function groupReportRows(items,keyFn){const map=new Map();for(const t of items){const key=String(keyFn(t)||'Não informado');if(!map.has(key))map.set(key,{key,n:0,w:0,l:0,b:0});const r=map.get(key),v=groupOutcome(t);r.n++;if(v>0)r.w++;else if(v<0)r.l++;else r.b++}return [...map.values()].sort((a,b)=>b.n-a.n)}
 function groupReportTable(title,rows){return '<h2>'+esc(title)+'</h2><table><thead><tr><th>Grupo</th><th>Trades</th><th>WIN</th><th>LOSS</th><th>BE</th><th>Win Rate</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.key)+'</td><td>'+r.n+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+r.b+'</td><td>'+pct(r.n?r.w/r.n*100:0)+'</td></tr>').join('')+'</tbody></table>'}
 function groupPrint(start,end){
