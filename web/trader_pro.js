@@ -132,7 +132,7 @@
     </article>`;
   }
   function feedPro() {
-    const tradeSet=periodTrades(), m=metrics(tradeSet);
+    const tradeSet=onlyFinancialTrades(periodTrades()), m=metrics(tradeSet);
     let entries=[...S.trades].filter(t=>!proPeriod||t.date >= (()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-proPeriod+1);return localDate(d)})())
       .sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')));
     if (proFilter==='wins') entries=entries.filter(t=>!t.noTrade&&tradeOutcome(t)>0);
