@@ -38,9 +38,9 @@ function blank(title,message,action='',label=''){return `<div class="empty"><spa
 function activeTrades(){return S.trades.filter(t=>!t.noTrade).sort((a,b)=>(a.date+' '+(a.start||'')+' '+String(a.id).padStart(10,'0')).localeCompare(b.date+' '+(b.start||'')+' '+String(b.id).padStart(10,'0')))}
 function financialEnabled(t){return t.financialEnabled!==false}
 function tradeOutcome(t){
- if(t.signalOutcome==='win')return 1;
- if(t.signalOutcome==='loss')return -1;
- if(t.signalOutcome==='be')return 0;
+ if(!financialEnabled(t)&&t.signalOutcome==='win')return 1;
+ if(!financialEnabled(t)&&t.signalOutcome==='loss')return -1;
+ if(!financialEnabled(t)&&t.signalOutcome==='be')return 0;
  const v=num(t.pnl)-num(t.fees);return v>.005?1:v<-.005?-1:0;
 }
 function tnet(t){return financialEnabled(t)?num(t.pnl)-num(t.fees):0}
