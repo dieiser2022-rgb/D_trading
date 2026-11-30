@@ -282,7 +282,7 @@ class Handler(BaseHTTPRequestHandler):
                 p['accountId']=aid
                 p['financialEnabled']=entry.get('financialEnabled',main.get('financialEnabled',True)) is not False
                 if not p['financialEnabled']:
-                    outcome=entry.get('signalOutcome','auto')
+                    outcome=entry.get('signalOutcome',main.get('signalOutcome','auto'))
                     if outcome not in ('auto','win','loss','be'): raise ValueError('Resultado do sinal inválido')
                     p['signalOutcome']=outcome
                     p['risk']=''
