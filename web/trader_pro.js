@@ -96,8 +96,8 @@
   }
   function proResult(t) {
     const net=tnet(t);
-    const state=t.noTrade?'—':net>0?'Win':net<0?'Loss':'Breakeven';
-    const statusClass=t.noTrade?'be':net>0?'win':net<0?'loss':'be';
+    const outcome=tradeOutcome(t),state=t.noTrade?'—':outcome>0?'Win':outcome<0?'Loss':'Breakeven';
+    const statusClass=t.noTrade?'be':outcome>0?'win':outcome<0?'loss':'be';
     return {net,statusClass,state};
   }
   function proCard(t) {
@@ -105,7 +105,7 @@
     const checked=proSelectedIds.has(Number(t.id));
     const icon=/BTC|ETH|CRYPTO/i.test(t.asset||'')?'₿':/XAU|GOLD/i.test(t.asset||'')?'◆':/NASDAQ|USTEC|NQ|US100/i.test(t.asset||'')?'▥':'↗';
     const direction=t.direction||'—';
-    const rr = Number.isFinite(+t.rr) && String(t.rr??'').trim() && num(t.rr)!==0 ? `${fnum(t.rr,2)}R` : '—';
+    const rr = financialEnabled(t) && Number.isFinite(+t.rr) && String(t.rr??'').trim() && num(t.rr)!==0 ? `${fnum(t.rr,2)}R` : '—';
     return `<article class="pro-trade-card ${r.statusClass}" data-action="details" data-id="${t.id}" tabindex="0" role="button" aria-label="Ver detalhes ${esc(t.asset||'operação')} ${datePt(t.date)}">
       <div class="pro-trade-head">
         <div class="pro-trade-heading">
@@ -114,7 +114,7 @@
           <span class="pro-chip">${esc(t.strategy||'Sem estratégia')}</span>
           ${!t.noTrade?`<span class="pro-direction ${direction==='Compra'?'buy':'sell'}">${esc(direction)}</span>`:''}
         </div>
-        <div class="pro-trade-result"><strong class="${t.noTrade?'':col(r.net)}">${t.noTrade?'—':money(r.net)}</strong><span class="pro-status ${r.statusClass}">${r.statusClass==='win'?'✓':r.statusClass==='loss'?'✕':'–'} ${r.state}</span></div>
+        <div class="pro-trade-result"><strong class="${t.noTrade?'':col(r.net)}">${t.noTrade?'—':financialEnabled(t)?money(r.net):r.state+' · sem valor'}</strong><span class="pro-status ${r.statusClass}">${r.statusClass==='win'?'✓':r.statusClass==='loss'?'✕':'–'} ${r.state}</span></div>
       </div>
       <div class="pro-trade-meta"><span>▦ ${esc(t.date||'—')}</span><span>◷ ${esc(t.start||'—')}</span><span>${esc(t.market||'—')}</span><span class="${direction==='Compra'?'positive':direction==='Venda'?'negative':''}">${esc(direction)}</span></div>
       <div class="pro-trade-content">
@@ -122,7 +122,7 @@
         <div class="pro-trade-facts">
           ${proKeyValue('Estratégia',esc(t.strategy||'—'))}
           ${proKeyValue('Direção',esc(direction),direction==='Compra'?'positive':direction==='Venda'?'negative':'')}
-          ${proKeyValue('Resultado',t.noTrade?'—':money(r.net),col(r.net))}
+          ${proKeyValue('Resultado',t.noTrade?'—':financialEnabled(t)?money(r.net):r.state+' · sem valor',col(r.net))}
           ${proKeyValue('R/R',rr)}
           ${proKeyValue('Duração',esc(duration(t.start,t.end)))}
           <div class="pro-fact-actions"><button data-action="details" data-id="${t.id}">Detalhes</button>
@@ -135,8 +135,8 @@
     const tradeSet=periodTrades(), m=metrics(tradeSet);
     let entries=[...S.trades].filter(t=>!proPeriod||t.date >= (()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-proPeriod+1);return localDate(d)})())
       .sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')));
-    if (proFilter==='wins') entries=entries.filter(t=>!t.noTrade&&tnet(t)>0);
-    else if (proFilter==='losses') entries=entries.filter(t=>!t.noTrade&&tnet(t)<0);
+    if (proFilter==='wins') entries=entries.filter(t=>!t.noTrade&&tradeOutcome(t)>0);
+    else if (proFilter==='losses') entries=entries.filter(t=>!t.noTrade&&tradeOutcome(t)<0);
     return `<div class="pro-feed-layout">${proSummary(m,tradeSet)}
       <section class="pro-feed-main"><div class="pro-feed-header"><div><h1>Feed</h1><p>Suas operações recentes no diário de trades</p></div>
       <div class="pro-feed-controls"><div class="pro-filters">
