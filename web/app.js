@@ -321,7 +321,7 @@ function reportMetricGlossary(){
 
 function reportWinLossChart(trades){
  if(!trades.length)return '';
- const wins=trades.filter(t=>tnet(t)>.005).length,losses=trades.filter(t=>tnet(t)<-.005).length,breakevens=trades.length-wins-losses;
+ const wins=trades.filter(t=>tradeOutcome(t)>0).length,losses=trades.filter(t=>tradeOutcome(t)<0).length,breakevens=trades.length-wins-losses;
  return '<h2>Distribuição de Win / Loss / Breakeven</h2><div class="dist-bar"><span style="width:'+(wins/trades.length*100)+'%;background:#159b70"></span><span style="width:'+(losses/trades.length*100)+'%;background:#e14351"></span><span style="width:'+(breakevens/trades.length*100)+'%;background:#8b96a8"></span></div><p class="note">Wins: '+wins+' · Losses: '+losses+' · Breakeven: '+breakevens+'</p>';
 }
 const reportSections=[['summary','Resumo das métricas'],['equity','Curva de capital'],['payoff','Curva de payoff em R'],['asset','Performance por ativo'],['strategy','Performance por estratégia'],['hours','Análise por horário'],['direction','Compra x venda'],['cross','Estratégia x horário'],['stops','Estatísticas de stops'],['favorites','Trades favoritos e prints'],['insights','Comentários dos resultados']];
