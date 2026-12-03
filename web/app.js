@@ -143,6 +143,23 @@ function performanceTable(trades,kind){
 }
 function donut(m){if(!m.count)return blank('Sem dados','Adicione trades para ver ganhos e perdas.');let n=m.wins+m.losses;let win=n?m.wins/n*100:0;return `<div style="display:flex;align-items:center;justify-content:center;gap:28px;min-height:195px;flex-wrap:wrap"><div style="width:155px;height:155px;border-radius:50%;background:conic-gradient(var(--mint) 0 ${win}%,var(--red) ${win}% 100%);display:grid;place-items:center"><div style="width:103px;height:103px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:21px;font-weight:750">${pct(m.winrate)}</div></div><div><p class="positive">● ${m.wins} Win</p><p class="negative">● ${m.losses} Loss</p><p class="muted">${m.count-m.wins-m.losses} Break Even</p></div></div>`}
 function accountOf(t){return S.accounts.find(a=>String(a.id)===String(t.accountId))}
+function isFreeGroupAccountName(name){
+ return String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()==='grupo gratis';
+}
+function isFreeGroupDraft(t){
+ const acc=S.accounts.find(a=>String(a.id)===String(t.accountId));
+ return isFreeGroupAccountName(acc?.name);
+}
+function freeGroupOutcome(targets,points){
+ const count=Number(targets),score=Number(points);
+ return count>0||score>0?'win':score<0?'loss':'be';
+}
+function freeGroupForm(){
+ return '<div class="card pad"><h3>Grupo Grátis · Registro de sinais</h3><p class="muted">Preencha apenas os alvos atingidos e a pontuação. Não entra em P&L, curva de capital ou payoff em R.</p><div class="form-grid">'+field('Data','date','date')+
+ '<div class="field"><label>Quantos alvos bateu?</label><select data-field="freeGroupTargets"><option value="">Selecione</option>'+[0,1,2,3].map(n=>'<option value="'+n+'" '+(String(draft.freeGroupTargets??'')===String(n)?'selected':'')+'>'+n+(n===1?' alvo':' alvos')+'</option>').join('')+'</select></div>'+
+ field('Pontuação','freeGroupPoints','number','step="any" placeholder="Ex.: 800 ou -100"')+
+ '</div></div>';
+}
 function accountName(t){return accountOf(t)?.name||'Conta removida'}
 function recentList(trades,limit=6){if(!trades.length)return blank('Nenhuma operação','Registre sua primeira operação.','newTrade','Nova operação');return [...trades].reverse().slice(0,limit).map(t=>`<div class="data-row" style="padding:9px 0;cursor:pointer" data-action="details" data-id="${t.id}"><span>${datePt(t.date)} · <strong>${esc(t.asset)}</strong> · ${esc(t.direction)}</span><b class="${col(tnet(t))}">${money(tnet(t))}</b></div>`).join('')}
 function dashboard(){const allTrades=onlyFinancialTrades(activeTrades()),t=dashboardAccount==='all'?allTrades:allTrades.filter(x=>String(x.accountId)===String(dashboardAccount)),m=metrics(t),hours=grouped(t,x=>(x.start||'—').slice(0,2)+'h'),accountSet=S.accounts.map(a=>({name:a.name,capital:a.initial_capital,balance:num(a.initial_capital)+allTrades.filter(x=>String(x.accountId)===String(a.id)).reduce((s,x)=>s+tnet(x),0)}));
@@ -190,7 +207,11 @@ case 'Revisão':return `<div class="form-grid">${area('Análise pós-operação'
 function duration(start,end){if(!start||!end)return 'Calculada automaticamente';const [a,b]=[start,end].map(s=>{let x=s.split(':').map(Number);return x[0]*60+x[1]});let v=b-a;if(v<0)v+=1440;return `${Math.floor(v/60)?Math.floor(v/60)+'h ':''}${v%60}min`}
 function newTrade(){draft={date:localDate(),start:'',end:'',asset:'',market:'Futuros',direction:'Compra',strategy:'',accountId:S.accounts[0]?.id||'',images:[],pnl:'',fees:'',financialEnabled:true,sentToGroup:false,groupOutcome:'auto',noTrade:false,rating:3};editingId=null;formTab='Análise';nav('operation')}
 function editTrade(id){const t=S.trades.find(x=>x.id===+id);if(!t)return;draft=structuredClone(t);editingId=t.id;formTab='Análise';nav('operation')}
-function operation(){return `<div class="form-wrap">${header(editingId?'Editar Operação':'Análise / Operação','Registre todos os detalhes do trade',btn('← Voltar ao Feed','goFeed',''))}<div class="notice"><input type="checkbox" data-field="noTrade" ${draft.noTrade?'checked':''}><div><strong>Hoje não operei</strong><small>Marque se decidiu não operar neste dia. Registra um dia sem operações, sem interferir nos resultados financeiros.</small></div></div>${draft.noTrade?`<div class="card pad"><div class="form-grid">${field('Data','date','date')}${area('Por que não operei?','notes','Sua decisão e aprendizados do dia...',3)}</div></div>`:`<div class="tabbar">${tabs.map(t=>`<button data-action="tab" data-tab="${esc(t)}" class="${formTab===t?'active':''}">${esc(t)}</button>`).join('')}</div><div class="card pad">${tabContent()}</div>`}<div class="form-actions">${btn('Cancelar','goFeed')}${btn(editingId?'Salvar alterações':'Registrar Operação','saveTrade','primary')}</div></div>`}
+function operation(){
+ const free=isFreeGroupDraft(draft)&&!draft.noTrade;
+ const selector='<div class="card pad" style="margin-bottom:12px"><div class="field"><label>Conta da operação</label><select data-field="accountId"><option value="">Selecione a conta</option>'+S.accounts.map(ac=>'<option value="'+ac.id+'" '+(String(draft.accountId)===String(ac.id)?'selected':'')+'>'+esc(ac.name)+'</option>').join('')+'</select></div></div>';
+ return `<div class="form-wrap">${header(editingId?'Editar Operação':'Análise / Operação',free?'Registro simplificado do Grupo Grátis':'Registre todos os detalhes do trade',btn('← Voltar ao Feed','goFeed',''))}${selector}${free?freeGroupForm():`<div class="notice"><input type="checkbox" data-field="noTrade" ${draft.noTrade?'checked':''}><div><strong>Hoje não operei</strong><small>Marque se decidiu não operar neste dia. Registra um dia sem operações, sem interferir nos resultados financeiros.</small></div></div>${draft.noTrade?`<div class="card pad"><div class="form-grid">${field('Data','date','date')}${area('Por que não operei?','notes','Sua decisão e aprendizados do dia...',3)}</div></div>`:`<div class="tabbar">${tabs.map(t=>`<button data-action="tab" data-tab="${esc(t)}" class="${formTab===t?'active':''}">${esc(t)}</button>`).join('')}</div><div class="card pad">${tabContent()}</div>`}`}<div class="form-actions">${btn('Cancelar','goFeed')}${btn(editingId?'Salvar alterações':free?'Registrar sinal':'Registrar Operação','saveTrade','primary')}</div></div>`;
+}
 function computed(){const points=(num(draft.exit)-num(draft.entry))*(draft.direction==='Venda'?-1:1),net=num(draft.pnl)-num(draft.fees),risk=Math.abs(num(draft.risk)),account=S.accounts.find(x=>String(x.id)===String(draft.accountId));const rr=risk?net/risk:0;draft.rr=risk?String(rr):'';if($('#computedPoints'))$('#computedPoints').value=(draft.exit!==''&&draft.entry!==''?fnum(points):'—');if($('#computedNet'))$('#computedNet').value=amount(net);if($('#computedPct'))$('#computedPct').value=account?.initial_capital?`${pct(net/account.initial_capital*100)} (capital inicial)`:'—';if($('#computedRR'))$('#computedRR').value=risk?`${fnum(rr)} R`:'—'}
 async function uploadImages(files){for(let f of files){if(!f.type.startsWith('image/')){toast('Use uma imagem PNG, JPG, WEBP ou GIF');continue}let data=await readData(f);let p=await api('/api/upload',{data});draft.images??=[];draft.images.push(p.path)}render()}
 function readData(file){return new Promise((ok,fail)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>fail(new Error('Erro de leitura do arquivo'));r.readAsDataURL(file)})}
@@ -201,6 +222,17 @@ async function saveTrade(){
  draft.date ||= localDate();draft.images||=[];
  let p={...draft};delete p.id;delete p.extraAccounts;delete p.multiOverrides;
  p.accountId=p.accountId?Number(p.accountId):null;
+ if(isFreeGroupDraft(p)&&!p.noTrade){
+  const rawCount=String(p.freeGroupTargets??'').trim(),rawPoints=String(p.freeGroupPoints??'').trim().replace(',','.');
+  if(!/^[0-3]$/.test(rawCount))throw Error('Selecione quantos alvos foram atingidos (0 a 3)');
+  if(!rawPoints||!Number.isFinite(Number(rawPoints)))throw Error('Informe a pontuação do sinal');
+  const targets=Number(rawCount),points=Number(rawPoints);
+  p={...p,freeGroupRecord:true,freeGroupTargets:targets,freeGroupPoints:points,financialEnabled:false,sentToGroup:true,groupOutcome:freeGroupOutcome(targets,points),signalOutcome:freeGroupOutcome(targets,points),risk:'',pnl:'',fees:'',rr:'',asset:'Grupo Grátis',images:[]};
+  for(const key of ['entry','exit','stop','afterExitPoints','mfePoints','target1','target2','target3'])p[key]='';
+  if(!p.accountId)throw Error('Selecione a conta Grupo Grátis');
+  await api('/api/trades',{id:editingId,trade:p});
+  await reload();toast(editingId?'Sinal atualizado':'Sinal do Grupo Grátis registrado');nav('feed');return;
+ }
  if(!p.noTrade){
   p.financialEnabled=p.financialEnabled!==false;
   p.rr=p.financialEnabled&&num(p.risk)?String((num(p.pnl)-num(p.fees))/Math.abs(num(p.risk))):'';
