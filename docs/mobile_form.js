@@ -6,6 +6,19 @@ let editRecordId=null, editRevision=0, editCreated='';
 const A=(s)=>esc(s??'');
 const text=(k)=>String(draft?.[k]??'');
 const dt=()=>({date:isoDate(),start:localTime(),end:'',asset:'',market:'Futuros',direction:'Compra',strategy:'',accountSyncId:'',extraAccountSyncIds:[],extraAccountValues:{},financialEnabled:true,signalOutcome:'auto',sentToGroup:false,groupOutcome:'auto',entry:'',exit:'',stop:'',mfePoints:'',stoppedOut:false,afterExitPoints:'',risk:'',pnl:'',fees:'0',analysis:'',psychology:'',planning:'',notes:'',review:'',good:'',improve:'',mistakes:'',lessons:'',timeframe:'',trend:'',followed:'',impulsive:'',revenge:'',confidence:'',discipline:'',target1:'',target2:'',target3:'',tag:'',favorite:false,noTrade:false,rating:3,images:[]});
+function isFreeGroupMobile(){
+ const acc=accounts().find(ac=>String(ac.id)===String(draft?.accountSyncId));
+ return String(acc?.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()==='grupo gratis';
+}
+function freeGroupMobileOutcome(targets,points){
+ return Number(targets)>0||Number(points)>0?'win':Number(points)<0?'loss':'be';
+}
+function freeGroupMobileForm(){
+ return '<div class="panel mob-form-panel"><h2>Grupo Grátis · Registro de sinais</h2><p class="hint">Informe somente os alvos atingidos e a pontuação. Não soma dinheiro nem payoff em R.</p>'+
+ field('Data','date','date')+
+ '<div class="field"><label>Quantos alvos bateu?</label><select data-mobile-field="freeGroupTargets"><option value="">Selecione</option>'+[0,1,2,3].map(n=>'<option value="'+n+'" '+(String(draft.freeGroupTargets??'')===String(n)?'selected':'')+'>'+n+(n===1?' alvo':' alvos')+'</option>').join('')+'</select></div>'+
+ field('Pontuação','freeGroupPoints','text','inputmode="decimal" placeholder="Ex.: 800 ou -100"')+'</div>';
+}
 function ensure(){if(!draft)draft=dt();return draft}
 function field(label,key,type='text',extra=''){
  const v=text(key);
@@ -64,7 +77,9 @@ function newView(){
  ensure();
  if(section==='account')return accountForm();
  if(section==='strategy')return strategyForm();
- return `<section class="mob-operation"><h1>${editRecordId?'Editar Operação':'Análise / Operação'}</h1><p class="hint">${editRecordId?'Altere os campos e salve para sincronizar no computador.':'Cadastre sua operação com os mesmos campos do D_Trading Windows.'}</p><form id="trade-form" novalidate>${checkbox('noTrade','Hoje não operei','Registre a decisão do dia sem alterar suas estatísticas financeiras.')}${draft.noTrade?`<div class="panel">${field('Data','date','date')}${area('Por que não operei?','notes','Decisões, motivos e aprendizados do dia...')}</div>`:`<div class="mob-tabs" role="tablist" aria-label="Etapas do cadastro">${tabs.map(t=>`<button type="button" role="tab" aria-selected="${tab===t}" data-mobile-action="tab" data-tab="${A(t)}" class="${tab===t?'active':''}">${A(t)}</button>`).join('')}</div><div class="panel mob-form-panel">${content()}</div>`}<div id="mobile-trade-feedback" role="alert" aria-live="polite"></div><div class="mob-submitbar"><button type="button" class="button secondary" data-mobile-action="discard">Cancelar</button><button class="button" type="submit" ${saving?'disabled':''}>${saving?'Salvando...':editRecordId?'Salvar alterações':draft.noTrade?'Registrar dia sem operação':'Registrar Operação'}</button></div></form><p class="mob-helper">Os dados são salvos neste iPhone e enviados ao Supabase. Sem internet, a operação sem print fica pendente; não apague o aplicativo antes da sincronização.</p></section>`;
+ const free=isFreeGroupMobile()&&!draft.noTrade;
+ const accountPick='<div class="panel"><div class="field"><label>Conta da operação</label><select data-mobile-field="accountSyncId"><option value="">Selecione a conta</option>'+accounts().map(ac=>'<option value="'+A(ac.id)+'" '+(String(draft.accountSyncId)===String(ac.id)?'selected':'')+'>'+A(ac.name)+'</option>').join('')+'</select></div></div>';
+ return `<section class="mob-operation"><h1>${editRecordId?'Editar Operação':'Análise / Operação'}</h1><p class="hint">${editRecordId?'Altere os campos e salve para sincronizar no computador.':'Cadastre sua operação com os mesmos campos do D_Trading Windows.'}</p><form id="trade-form" novalidate>${accountPick}${free?freeGroupMobileForm():`${checkbox('noTrade','Hoje não operei','Registre a decisão do dia sem alterar suas estatísticas financeiras.')}${draft.noTrade?`<div class="panel">${field('Data','date','date')}${area('Por que não operei?','notes','Decisões, motivos e aprendizados do dia...')}</div>`:`<div class="mob-tabs" role="tablist" aria-label="Etapas do cadastro">${tabs.map(t=>`<button type="button" role="tab" aria-selected="${tab===t}" data-mobile-action="tab" data-tab="${A(t)}" class="${tab===t?'active':''}">${A(t)}</button>`).join('')}</div><div class="panel mob-form-panel">${content()}</div>`}`}<div id="mobile-trade-feedback" role="alert" aria-live="polite"></div><div class="mob-submitbar"><button type="button" class="button secondary" data-mobile-action="discard">Cancelar</button><button class="button" type="submit" ${saving?'disabled':''}>${saving?'Salvando...':editRecordId?'Salvar alterações':draft.noTrade?'Registrar dia sem operação':'Registrar Operação'}</button></div></form><p class="mob-helper">Os dados são salvos neste iPhone e enviados ao Supabase. Sem internet, a operação sem print fica pendente; não apague o aplicativo antes da sincronização.</p></section>`;
 }
 function accountForm(){
  return `<section class="mob-operation"><button class="button secondary" type="button" data-mobile-action="back">← Voltar à operação</button><h1 style="margin-top:15px">Nova Conta</h1><p class="hint">A conta ficará disponível no iPhone e no computador após sincronizar.</p><form id="mobile-account-form" class="panel"><div class="field"><label>Nome da conta</label><input name="name" required maxlength="90" placeholder="Ex.: Pessoal — Escritório"></div><div class="mob-two"><div class="field"><label>Tipo de conta</label><select name="kind"><option>Pessoal</option><option>Mesa Proprietária</option><option>Real</option><option>Demo</option><option>Outros</option></select></div><div class="field"><label>Moeda</label><select name="currency"><option>USD</option><option>BRL</option><option>EUR</option></select></div></div><div class="field"><label>Capital inicial *</label><input required name="initial_capital" type="text" inputmode="decimal" placeholder="Ex.: 1000.00"></div><button class="button" type="submit" style="width:100%">Salvar conta</button></form></section>`;
@@ -123,14 +138,24 @@ async function saveOperation(e){
  try{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(draft.date||''))throw Error('Informe a data na aba Básico');
  if(!draft.noTrade){
-  if(!String(draft.asset||'').trim()){tab='Básico';render();throw Error('Informe o ativo na aba Básico');}
+  if(!isFreeGroupMobile()&&!String(draft.asset||'').trim()){tab='Básico';render();throw Error('Informe o ativo na aba Básico');}
   if(!accounts().some(ac=>ac.id===draft.accountSyncId)){tab='Básico';render();throw Error('Selecione uma conta ou crie uma nova');}
  }
  const payload={...draft,images:[...(draft.images||[])]};
  payload.financialEnabled=payload.financialEnabled!==false;
  delete payload.extraAccountSyncIds;delete payload.extraAccountValues;
+ const free=isFreeGroupMobile()&&!draft.noTrade;
+ if(free){
+  const rawCount=String(draft.freeGroupTargets??'').trim(),rawScore=String(draft.freeGroupPoints??'').trim().replace(',','.');
+  if(!/^[0-3]$/.test(rawCount))throw Error('Selecione de 0 a 3 alvos atingidos');
+  if(!rawScore||!Number.isFinite(Number(rawScore)))throw Error('Informe a pontuação do sinal');
+  const targets=Number(rawCount),points=Number(rawScore);
+  Object.assign(payload,{freeGroupRecord:true,freeGroupTargets:targets,freeGroupPoints:points,financialEnabled:false,sentToGroup:true,groupOutcome:freeGroupMobileOutcome(targets,points),signalOutcome:freeGroupMobileOutcome(targets,points),asset:'Grupo Grátis',risk:'',pnl:'',fees:'',rr:'',images:[],extraAccountSyncIds:[]});
+  for(const key of ['entry','exit','stop','afterExitPoints','mfePoints','target1','target2','target3'])payload[key]='';
+ }
+
  if(draft.noTrade){payload.accountSyncId=null;payload.asset='';payload.pnl='0';payload.fees='0';payload.images=[];}
- else {
+ else if(!free){
   for(const [key,label] of [['entry','Preço de Entrada'],['exit','Preço de Saída'],['stop','Preço do Stop'],['mfePoints','Pontos a favor antes do stop'],['afterExitPoints','Pontos após a saída'],['risk','Risco'],['pnl','Resultado Bruto'],['fees','Taxas'],['target1','Alvo 1'],['target2','Alvo 2'],['target3','Alvo 3']]){
    payload[key]=normalizeNum(payload[key],label,false);
   }
@@ -146,12 +171,12 @@ async function saveOperation(e){
  }
  saving=true;
  const btn=e.target.querySelector('button[type=submit]');if(btn){btn.disabled=true;btn.textContent='Salvando...';}
- if(attachments.length&&!navigator.onLine)throw Error('Para salvar com prints, conecte à internet ou remova os prints. Seus dados continuam preenchidos.');
- for(const f of attachments)payload.images.push(await uploadImage(f));
+ if(!free&&attachments.length&&!navigator.onLine)throw Error('Para salvar com prints, conecte à internet ou remova os prints. Seus dados continuam preenchidos.');
+ if(!free)for(const f of attachments)payload.images.push(await uploadImage(f));
  const now=new Date().toISOString();
  if(editRecordId)await queueRecordChange('trade',editRecordId,{payload,created:editCreated,updated:now},false,editRevision);
  else {
-  const chosen=[...new Set((draft.extraAccountSyncIds||[]).map(String))].filter(id=>id!==String(payload.accountSyncId));
+  const chosen=free?[]:[...new Set((draft.extraAccountSyncIds||[]).map(String))].filter(id=>id!==String(payload.accountSyncId));
   if(chosen.length){
    const group=crypto.randomUUID();
    const records=[{...payload,multiTradeGroup:group},...chosen.map(id=>{
