@@ -205,6 +205,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Type',typ + ('; charset=utf-8' if typ in ('text/html','text/css','application/javascript') else ''))
         self.send_header('Content-Length',str(filepath.stat().st_size))
+        self.send_header('Cache-Control','no-store, no-cache, must-revalidate')
+        self.send_header('Pragma','no-cache')
         self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers()
         with filepath.open('rb') as f: shutil.copyfileobj(f,self.wfile)
