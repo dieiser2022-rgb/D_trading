@@ -4,7 +4,7 @@ const originalRender=render;
 const today=new Date();
 let month=new Date(today.getFullYear(),today.getMonth(),1);
 let selected=null;
-let calendarAccount='all';
+let calendarAccount=S.calendarAccount||S.dashboardAccount||'all';
 const z=n=>String(n).padStart(2,'0');
 const dayKey=(y,m,d)=>`${y}-${z(m+1)}-${z(d)}`;
 function dateLabel(date){return date.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());}
@@ -44,9 +44,9 @@ function freeGroupCalendarView(){
  while(grid.length%7)grid.push('<div class="cal-outside"></div>');
  const day=selected?current.filter(t=>t.date===selected):[],info=freeGroupStats(day);
  const detail=selected?'<div class="panel cal-details" id="cal-day-detail"><div class="cal-details-head"><h2>'+esc(selected)+'</h2><button type="button" data-cal-action="close">✕</button></div><div class="cal-day-total">Pontuação: '+info.points.toLocaleString('pt-BR')+' pts · '+info.targets+' alvos</div><div class="cal-day-total">WIN '+info.wins+' · LOSS '+info.losses+' · BE '+info.be+'</div>'+day.map(t=>'<button class="cal-trade" type="button" data-action="detail" data-id="'+esc(t.id)+'"><strong>'+Number(t.freeGroupTargets||0)+' alvo(s)</strong><span>'+Number(t.freeGroupPoints||0).toLocaleString('pt-BR')+' pts</span><span class="cal-chevron">›</span></button>').join('')+'</div>':'';
- return '<section class="mobile-calendar"><div class="cal-heading"><h1>Calendário · '+esc(account?.name||'Grupo Grátis')+'</h1><p class="hint">Pontuação e alvos por dia, sem valores financeiros.</p></div>'+calendarAccountPicker()+'<div class="cal-stats"><div><small>Sinais do mês</small><strong>'+summary.count+'</strong></div><div><small>Pontos do mês</small><strong class="'+sign(summary.points)+'">'+summary.points.toLocaleString('pt-BR')+' pts</strong></div><div><small>Alvos atingidos</small><strong>'+summary.targets+'</strong></div><div><small>Win Rate</small><strong>'+pct(summary.rate)+'</strong></div></div><div class="panel cal-container"><div class="cal-header"><button type="button" data-cal-action="prev">‹</button><h2>'+esc(dateLabel(month))+'</h2><button type="button" data-cal-action="next">›</button></div><div class="cal-grid cal-week">'+['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>'<span>'+d+'</span>').join('')+'</div><div class="cal-grid cal-days">'+grid.join('')+'</div></div>'+detail+'</section>';
+ return '<section class="mobile-calendar"><div class="cal-heading"><h1>Calendário · '+esc(account?.name||'Grupo Grátis')+'</h1><p class="hint">Pontuação e alvos por dia, sem valores financeiros. · Atualização 04/12</p></div>'+calendarAccountPicker()+'<div class="cal-stats"><div><small>Sinais do mês</small><strong>'+summary.count+'</strong></div><div><small>Pontos do mês</small><strong class="'+sign(summary.points)+'">'+summary.points.toLocaleString('pt-BR')+' pts</strong></div><div><small>Alvos atingidos</small><strong>'+summary.targets+'</strong></div><div><small>Win Rate</small><strong>'+pct(summary.rate)+'</strong></div></div><div class="panel cal-container"><div class="cal-header"><button type="button" data-cal-action="prev">‹</button><h2>'+esc(dateLabel(month))+'</h2><button type="button" data-cal-action="next">›</button></div><div class="cal-grid cal-week">'+['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>'<span>'+d+'</span>').join('')+'</div><div class="cal-grid cal-days">'+grid.join('')+'</div></div>'+detail+'</section>';
 }
-function calendarView(){if(isFreeGroupAccount(accounts().find(a=>String(a.id)===String(calendarAccount))))return freeGroupCalendarView();
+function calendarView(){calendarAccount=S.calendarAccount||S.dashboardAccount||calendarAccount;if(isFreeGroupAccount(accounts().find(a=>String(a.id)===String(calendarAccount))))return freeGroupCalendarView();
  const y=month.getFullYear(),m=month.getMonth(),all=calTrades().filter(t=>calendarAccount==='all'||String(t.accountSyncId)===String(calendarAccount)),allNo=calNoTrade();
  const current=all.filter(t=>t.date?.startsWith(`${y}-${z(m+1)}-`));
  const totals=new Map();
@@ -98,7 +98,7 @@ render=function calendarEnabledRender(){
  $('screen').innerHTML=calendarView();
  document.querySelectorAll('#bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.view===S.view));
 };
-document.addEventListener('change',e=>{if(e.target.id==='calendar-account-filter'){calendarAccount=e.target.value;selected=null;render();}});
+document.addEventListener('change',e=>{if(e.target.id==='calendar-account-filter'){calendarAccount=e.target.value;S.dashboardAccount=calendarAccount;S.calendarAccount=calendarAccount;selected=null;render();}});
 document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-cal-action]');if(!btn)return;
  const a=btn.dataset.calAction;
