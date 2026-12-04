@@ -146,7 +146,7 @@ function performanceTable(trades,kind){
 function donut(m){if(!m.count)return blank('Sem dados','Adicione trades para ver ganhos e perdas.');let n=m.wins+m.losses;let win=n?m.wins/n*100:0;return `<div style="display:flex;align-items:center;justify-content:center;gap:28px;min-height:195px;flex-wrap:wrap"><div style="width:155px;height:155px;border-radius:50%;background:conic-gradient(var(--mint) 0 ${win}%,var(--red) ${win}% 100%);display:grid;place-items:center"><div style="width:103px;height:103px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:21px;font-weight:750">${pct(m.winrate)}</div></div><div><p class="positive">● ${m.wins} Win</p><p class="negative">● ${m.losses} Loss</p><p class="muted">${m.count-m.wins-m.losses} Break Even</p></div></div>`}
 function accountOf(t){return S.accounts.find(a=>String(a.id)===String(t.accountId))}
 function isFreeGroupAccountName(name){
- return String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()==='grupo gratis';
+ return (/^grupo\s+gratis(?:\s*\(|\s*[-–:]|$)/).test(String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase());
 }
 function isFreeGroupDraft(t){
  const acc=S.accounts.find(a=>String(a.id)===String(t.accountId));
